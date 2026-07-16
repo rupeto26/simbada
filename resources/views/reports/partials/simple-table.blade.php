@@ -1,0 +1,22 @@
+<div class="table-wrap simple-report-table">
+    <table>
+        <thead>
+            <tr>
+                @foreach ($headers as $header)
+                    <th>{{ $header }}</th>
+                @endforeach
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($rows as $row)
+                <tr>
+                    @foreach ($row as $cell)
+                        <td>{{ $cell }}</td>
+                    @endforeach
+                </tr>
+            @empty
+                <tr><td colspan="{{ count($headers) }}"><span class="muted">Belum ada data.</span></td></tr>
+            @endforelse
+        </tbody>
+    </table>
+</div>

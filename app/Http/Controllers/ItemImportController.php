@@ -1,0 +1,196 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AuditLog;
+use App\Models\Category;
+use App\Models\Item;
+use App\Models\Location;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class ItemImportController extends Controller
+{
+    public function create()
+    {
+        return view('items.import.create');
+    }
+
+    public function template(): StreamedResponse
+    {
+        return response()->streamDownload(function () {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['code', 'name', 'category_code', 'category', 'location', 'unit', 'purchase_unit', 'purchase_unit_conversion', 'stock', 'minimum_stock', 'approval_threshold', 'is_priority', 'is_special_order', 'description']);
+            fputcsv($handle, ['', 'Contoh Barang', '1.01.03.01.001', 'Alat Tulis', 'Rak A', 'pcs', 'lusin', '12', '10', '3', '10', '0', '0', 'Contoh deskripsi']);
+            fclose($handle);
+        }, 'template-import-barang.csv');
+    }
+
+    public function preview(Request $request)
+    {
+        $request->validate([
+            'csv_file' => ['required', 'file', 'mimes:csv,txt', 'max:2048'],
+        ]);
+
+        [$rows, $importErrors] = $this->readRows($request);
+        $request->session()->put('item_import_rows', $rows);
+
+        return view('items.import.preview', [
+            'rows' => array_slice($rows, 0, 20),
+            'importErrors' => $importErrors,
+            'totalRows' => count($rows),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $rows = $request->session()->pull('item_import_rows', []);
+        $imported = 0;
+        $skipped = 0;
+
+        foreach ($rows as $data) {
+            if (blank($data['name'] ?? null)) {
+                $skipped++;
+                continue;
+            }
+
+            $category = $this->resolveCategory($data);
+            if (! $this->isItemCategory($category)) {
+                $skipped++;
+                continue;
+            }
+
+            $code = blank($data['code'] ?? null)
+                ? $this->generateItemCode($category)
+                : trim($data['code']);
+            $locationId = blank($data['location'] ?? null)
+                ? null
+                : Location::firstOrCreate(['name' => trim($data['location'])], ['is_active' => true])->id;
+
+            $item = Item::updateOrCreate(['code' => $code], [
+                'name' => trim($data['name']),
+                'category_id' => $category?->id,
+                'location_id' => $locationId,
+                'unit' => $data['unit'] ?? 'pcs',
+                'purchase_unit' => $data['purchase_unit'] ?? ($data['unit'] ?? 'pcs'),
+                'purchase_unit_conversion' => max(1, (int) ($data['purchase_unit_conversion'] ?? 1)),
+                'stock' => max(0, (int) ($data['stock'] ?? 0)),
+                'minimum_stock' => max(0, (int) ($data['minimum_stock'] ?? 5)),
+                'approval_threshold' => max(1, (int) ($data['approval_threshold'] ?? 10)),
+                'is_priority' => $this->truthy($data['is_priority'] ?? false),
+                'is_special_order' => $this->truthy($data['is_special_order'] ?? false),
+                'description' => $data['description'] ?? null,
+                'is_active' => true,
+            ]);
+
+            if ($locationId) {
+                $item->locationStocks()->updateOrCreate(
+                    ['location_id' => $locationId],
+                    ['stock' => max(0, (int) ($data['stock'] ?? 0))]
+                );
+                $item->syncTotalStock();
+            }
+
+            $imported++;
+        }
+
+        AuditLog::record('item.import', 'Import CSV barang selesai.', null, [
+            'imported' => $imported,
+            'skipped' => $skipped,
+        ]);
+
+        return redirect()->route('items.index')->with('success', "Import selesai. {$imported} barang diproses, {$skipped} baris dilewati.");
+    }
+
+    private function readRows(Request $request): array
+    {
+        $handle = fopen($request->file('csv_file')->getRealPath(), 'r');
+        $header = fgetcsv($handle);
+        $rows = [];
+        $errors = [];
+        $line = 1;
+
+        while (($row = fgetcsv($handle)) !== false) {
+            $line++;
+            $data = $this->mapRow($header, $row);
+            $rows[] = $data;
+
+            if (blank($data['name'] ?? null)) {
+                $errors[] = "Baris {$line}: name wajib diisi.";
+            }
+
+            if (blank($data['code'] ?? null) && blank($data['category_code'] ?? null)) {
+                $errors[] = "Baris {$line}: isi code barang atau category_code untuk generate otomatis.";
+            }
+        }
+
+        fclose($handle);
+
+        return [$rows, $errors];
+    }
+
+    private function mapRow(?array $header, array $row): array
+    {
+        if (! $header) {
+            return [];
+        }
+
+        $keys = array_map(fn ($key) => strtolower(trim((string) $key)), $header);
+        $values = array_pad($row, count($keys), null);
+
+        return array_combine($keys, $values) ?: [];
+    }
+
+    private function truthy(mixed $value): bool
+    {
+        return in_array(strtolower(trim((string) $value)), ['1', 'true', 'ya', 'yes', 'y'], true);
+    }
+
+    private function resolveCategory(array $data): ?Category
+    {
+        if (! blank($data['category_code'] ?? null)) {
+            $category = Category::where('code', trim($data['category_code']))->first();
+            if ($category) {
+                return $category;
+            }
+        }
+
+        if (blank($data['category'] ?? null)) {
+            return null;
+        }
+
+        $category = Category::firstOrCreate(
+            ['name' => trim($data['category'])],
+            [
+                'code' => blank($data['category_code'] ?? null) ? null : trim($data['category_code']),
+                'is_active' => true,
+            ]
+        );
+
+        if (blank($category->code) && ! blank($data['category_code'] ?? null)) {
+            $category->update(['code' => trim($data['category_code'])]);
+        }
+
+        return $category;
+    }
+
+    private function generateItemCode(Category $category): string
+    {
+        $prefix = $category->code.'.';
+        $lastCode = Item::where('code', 'like', $prefix.'%')
+            ->orderByDesc('code')
+            ->value('code');
+
+        $nextNumber = 1;
+        if ($lastCode && preg_match('/^'.preg_quote($prefix, '/').'(\d{6})$/', $lastCode, $matches)) {
+            $nextNumber = ((int) $matches[1]) + 1;
+        }
+
+        return $prefix.str_pad((string) $nextNumber, 6, '0', STR_PAD_LEFT);
+    }
+
+    private function isItemCategory(?Category $category): bool
+    {
+        return $category && filled($category->code) && substr_count($category->code, '.') === 4;
+    }
+}

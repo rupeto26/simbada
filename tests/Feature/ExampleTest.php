@@ -1,0 +1,413 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Item;
+use App\Models\StockMovement;
+use App\Models\User;
+use App\Http\Controllers\ReportController;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use ReflectionMethod;
+use Tests\TestCase;
+
+class ExampleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_the_application_returns_a_successful_response(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+        $response = $this->actingAs($user)->get('/');
+
+        $response->assertStatus(200);
+        $response->assertSee('SIMBADA-SEKOPER');
+    }
+
+    public function test_guest_is_redirected_to_login(): void
+    {
+        $this->get('/')->assertRedirect('/login');
+    }
+
+    public function test_admin_can_open_management_pages(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->get('/users')->assertOk()->assertSee('Manajemen User');
+        $this->actingAs($admin)->get('/reports')->assertOk()->assertSee('Laporan');
+        $this->actingAs($admin)->get('/items/create')->assertOk()->assertSee('Tambah Barang');
+        $this->actingAs($admin)->get('/categories')->assertOk()->assertSee('Kategori Barang');
+        $this->actingAs($admin)->get('/locations')->assertOk()->assertSee('Lokasi Gudang');
+        $this->actingAs($admin)->get('/profile')->assertOk()->assertSee('Profil Saya');
+        $this->actingAs($admin)->get('/audit-logs')->assertOk()->assertSee('Audit Log');
+        $this->actingAs($admin)->get(route('audit-logs.excel'))->assertOk();
+        $this->actingAs($admin)->get(route('audit-logs.pdf'))->assertOk();
+        $this->actingAs($admin)->get('/items/import')->assertOk()->assertSee('Import Barang CSV');
+        $this->actingAs($admin)->get('/notifications')->assertOk()->assertSee('Notification Center');
+        $this->actingAs($admin)->get('/items/trash')->assertOk()->assertSee('Trash Barang');
+        $this->actingAs($admin)->get('/users/trash')->assertOk()->assertSee('Trash User');
+        $this->actingAs($admin)->get('/stock-opnames')->assertOk()->assertSee('Stock Opname');
+        $this->actingAs($admin)->get('/stock-opnames/create')->assertOk()->assertSee('Catat Stock Opname');
+    }
+
+    public function test_admin_can_open_label_receipt_and_import_template(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $item = Item::create([
+            'code' => 'TEST-001',
+            'name' => 'Barang Test',
+            'unit' => 'pcs',
+            'stock' => 10,
+            'minimum_stock' => 2,
+        ]);
+        $movement = StockMovement::create([
+            'item_id' => $item->id,
+            'user_id' => $admin->id,
+            'type' => 'in',
+            'status' => 'approved',
+            'quantity' => 5,
+            'stock_before' => 5,
+            'stock_after' => 10,
+            'movement_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($admin)->get(route('items.label', $item))->assertOk()->assertSee('Label Barang');
+        $this->actingAs($admin)->get(route('items.label', $item))->assertSee('<svg', false);
+        $this->actingAs($admin)->get(route('movements.receipt', $movement))->assertOk()->assertSee('Bukti Transaksi')->assertSee('Kembali');
+        $this->actingAs($admin)->get(route('items.import.template'))->assertOk();
+    }
+
+    public function test_admin_can_preview_item_csv_import_without_layout_error(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $csv = UploadedFile::fake()->createWithContent(
+            'items.csv',
+            "code,name,category,location,unit,stock,minimum_stock,approval_threshold,description\nCSV-001,Barang CSV,ATK,Rak ATK,pcs,10,3,5,Import test\n"
+        );
+
+        $this->actingAs($admin)->post(route('items.import.preview'), [
+            'csv_file' => $csv,
+        ])->assertOk()->assertSee('Preview Import')->assertSee('CSV-001');
+    }
+
+    public function test_admin_can_download_reports_as_excel_and_pdf(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $item = Item::create([
+            'code' => 'TEST-002',
+            'name' => 'Barang Laporan',
+            'unit' => 'pcs',
+            'stock' => 12,
+            'minimum_stock' => 3,
+        ]);
+        StockMovement::create([
+            'item_id' => $item->id,
+            'user_id' => $admin->id,
+            'type' => 'out',
+            'status' => 'approved',
+            'quantity' => 2,
+            'stock_before' => 14,
+            'stock_after' => 12,
+            'movement_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($admin)->get(route('reports.stock.excel'))->assertOk();
+        $this->actingAs($admin)->get(route('reports.stock.pdf'))->assertOk();
+        $this->actingAs($admin)->get(route('reports.movements.excel'))->assertOk();
+        $this->actingAs($admin)->get(route('reports.movements.pdf'))->assertOk();
+        $this->actingAs($admin)->get(route('reports.top-users-out.excel'))->assertOk();
+        $this->actingAs($admin)->get(route('reports.top-users-out.pdf'))->assertOk();
+        $this->actingAs($admin)->get(route('reports.top-users-in.excel'))->assertOk();
+        $this->actingAs($admin)->get(route('reports.top-items-out.excel'))->assertOk();
+        $this->actingAs($admin)->get(route('reports.top-items-in.excel'))->assertOk();
+        $this->actingAs($admin)->get(route('reports.low-stock.excel'))->assertOk();
+        $this->actingAs($admin)->get(route('reports.show', 'top-users-out'))->assertOk()->assertSee('Download Excel');
+
+        $pdfMethod = new ReflectionMethod(ReportController::class, 'simplePdf');
+        $pdf = $pdfMethod->invoke(new ReportController(), 'Laporan Stok Barang', [
+            ['Kode', 'Nama', 'Catatan'],
+            ['TEST-002', 'Barang Laporan', 'Catatan laporan dengan kalimat panjang agar teks tabel PDF turun ke baris berikutnya'],
+        ]);
+
+        $this->assertStringContainsString('Laporan Stok Barang', $pdf);
+        $this->assertStringContainsString('kalimat panjang', $pdf);
+        $this->assertStringContainsString('baris berikutnya', $pdf);
+        $this->assertStringContainsString(' re S', $pdf);
+        $this->assertStringNotContainsString('Kode | Nama | Catatan', $pdf);
+    }
+
+    public function test_report_previews_are_sorted_by_expected_point_of_view(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $highStock = Item::create(['code' => 'HIGH', 'name' => 'Barang Banyak Unik', 'unit' => 'pcs', 'stock' => 50, 'minimum_stock' => 5]);
+        $lowStock = Item::create(['code' => 'LOW', 'name' => 'Barang Sedikit Unik', 'unit' => 'pcs', 'stock' => 1, 'minimum_stock' => 5]);
+        $lowButMoreStock = Item::create(['code' => 'MIDLOW', 'name' => 'Barang Rendah Unik', 'unit' => 'pcs', 'stock' => 4, 'minimum_stock' => 5]);
+        $older = StockMovement::create([
+            'item_id' => $highStock->id,
+            'user_id' => $admin->id,
+            'type' => 'in',
+            'status' => 'approved',
+            'quantity' => 1,
+            'stock_before' => 49,
+            'stock_after' => 50,
+            'movement_date' => now()->subDay()->toDateString(),
+        ]);
+        $newer = StockMovement::create([
+            'item_id' => $lowStock->id,
+            'user_id' => $admin->id,
+            'type' => 'out',
+            'status' => 'approved',
+            'quantity' => 2,
+            'stock_before' => 3,
+            'stock_after' => 1,
+            'movement_date' => now()->toDateString(),
+        ]);
+
+        $stockResponse = $this->actingAs($admin)->get(route('reports.show', 'stock'))->getContent();
+        $this->assertLessThan(strpos($stockResponse, 'Barang Sedikit Unik'), strpos($stockResponse, 'Barang Banyak Unik'));
+
+        $lowStockResponse = $this->actingAs($admin)->get(route('reports.show', 'low-stock'))->getContent();
+        $this->assertLessThan(strpos($lowStockResponse, 'Barang Rendah Unik'), strpos($lowStockResponse, 'Barang Sedikit Unik'));
+
+        $movementResponse = $this->actingAs($admin)->get(route('reports.show', 'movements'))->getContent();
+        $this->assertLessThan(strpos($movementResponse, $older->item->name), strpos($movementResponse, $newer->item->name));
+    }
+
+    public function test_dashboard_and_movement_filters_follow_roles(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $pengelola = User::factory()->create(['role' => 'pengelola']);
+        $pengguna = User::factory()->create(['role' => 'pengguna']);
+        $item = Item::create([
+            'code' => 'TEST-003',
+            'name' => 'Barang Role',
+            'unit' => 'pcs',
+            'stock' => 2,
+            'minimum_stock' => 5,
+        ]);
+
+        StockMovement::create([
+            'item_id' => $item->id,
+            'user_id' => $pengelola->id,
+            'type' => 'in',
+            'status' => 'approved',
+            'quantity' => 8,
+            'stock_before' => 12,
+            'stock_after' => 20,
+            'movement_date' => now()->toDateString(),
+        ]);
+        StockMovement::create([
+            'item_id' => $item->id,
+            'user_id' => $pengguna->id,
+            'type' => 'out',
+            'status' => 'approved',
+            'quantity' => 3,
+            'stock_before' => 20,
+            'stock_after' => 17,
+            'movement_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($admin)->get('/')->assertOk()->assertSee('Tren Transaksi')->assertSee('Tambah Stok')->assertDontSee('Analitik Gudang');
+        $this->actingAs($admin)->get('/reports')->assertOk()->assertSee('Top User Barang Keluar')->assertSee('Top User Barang Masuk');
+        $this->actingAs($pengelola)->get('/')->assertOk()->assertDontSee('Top Barang Keluar')->assertSee('Tren Transaksi');
+        $this->actingAs($pengguna)->get('/')->assertOk()->assertDontSee('Barang Stok Rendah')->assertSee('Aktivitas Saya');
+
+        $this->actingAs($admin)->get(route('movements.index', ['item_id' => $item->id, 'type' => 'out']))->assertOk()->assertSee('Barang Role');
+        $this->actingAs($pengelola)->get(route('movements.index', ['type' => 'out']))->assertOk()->assertDontSee('Keluar</span>', false);
+    }
+
+    public function test_pwa_manifest_is_available(): void
+    {
+        $this->get('/manifest.webmanifest')->assertOk();
+    }
+
+    public function test_registration_creates_pending_user(): void
+    {
+        $this->post('/register', [
+            'name' => 'Calon Pengguna',
+            'email' => 'calon@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertRedirect('/login');
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'calon@example.com',
+            'role' => 'pengguna',
+            'status' => 'pending',
+        ]);
+    }
+
+    public function test_pending_user_cannot_login(): void
+    {
+        User::factory()->create([
+            'email' => 'pending@example.com',
+            'password' => 'password123',
+            'status' => 'pending',
+        ]);
+
+        $this->post('/login', [
+            'email' => 'pending@example.com',
+            'password' => 'password123',
+        ])->assertSessionHasErrors('email');
+    }
+
+    public function test_item_delete_deactivates_without_breaking_movement_history(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $item = Item::create([
+            'code' => 'KEEP-HISTORY',
+            'name' => 'Barang Histori',
+            'unit' => 'pcs',
+            'stock' => 5,
+            'minimum_stock' => 1,
+        ]);
+        $movement = StockMovement::create([
+            'item_id' => $item->id,
+            'user_id' => $admin->id,
+            'type' => 'out',
+            'status' => 'approved',
+            'quantity' => 1,
+            'stock_before' => 6,
+            'stock_after' => 5,
+            'movement_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($admin)->delete(route('items.destroy', $item))->assertRedirect(route('items.index'));
+
+        $this->assertDatabaseHas('items', [
+            'id' => $item->id,
+            'is_active' => false,
+            'deleted_at' => null,
+        ]);
+        $this->actingAs($admin)->get(route('movements.receipt', $movement))->assertOk()->assertSee('Barang Histori');
+        $this->actingAs($admin)->get(route('movements.create'))->assertOk()->assertDontSee('KEEP-HISTORY');
+    }
+
+    public function test_item_approval_threshold_controls_pending_outgoing_stock(): void
+    {
+        $user = User::factory()->create(['role' => 'pengguna']);
+        $item = Item::create([
+            'code' => 'EXP-001',
+            'name' => 'Printer Mahal',
+            'unit' => 'unit',
+            'stock' => 3,
+            'minimum_stock' => 1,
+            'approval_threshold' => 1,
+        ]);
+
+        $this->actingAs($user)->post(route('movements.store'), [
+            'item_id' => $item->id,
+            'type' => 'out',
+            'quantity' => 1,
+            'movement_date' => now()->toDateString(),
+        ])->assertRedirect(route('movements.receipt', StockMovement::query()->latest('id')->value('id')));
+
+        $this->assertDatabaseHas('stock_movements', [
+            'item_id' => $item->id,
+            'user_id' => $user->id,
+            'type' => 'out',
+            'quantity' => 1,
+            'status' => 'pending',
+            'stock_before' => 3,
+            'stock_after' => 3,
+        ]);
+        $this->assertDatabaseHas('items', [
+            'id' => $item->id,
+            'stock' => 3,
+        ]);
+    }
+
+    public function test_transaction_receipt_can_be_verified_by_verifikator(): void
+    {
+        $user = User::factory()->create(['role' => 'pengguna']);
+        $verifikator = User::factory()->create(['role' => 'verifikator']);
+        $item = Item::create([
+            'code' => 'VERIFY-001',
+            'name' => 'Barang Verifikasi',
+            'unit' => 'pcs',
+            'stock' => 4,
+            'minimum_stock' => 1,
+            'approval_threshold' => 10,
+        ]);
+
+        $this->actingAs($user)->post(route('movements.store'), [
+            'item_id' => $item->id,
+            'type' => 'out',
+            'quantity' => 1,
+            'movement_date' => now()->toDateString(),
+        ])->assertRedirect();
+
+        $movement = StockMovement::latest('id')->first();
+
+        $this->actingAs($verifikator)->get(route('verify.movement', $movement->verification_token))
+            ->assertOk()
+            ->assertSee('Validasi Transaksi');
+
+        $this->actingAs($verifikator)->post(route('verify.movement.store', $movement))->assertRedirect();
+
+        $this->assertDatabaseHas('stock_movements', [
+            'id' => $movement->id,
+            'verified_by' => $verifikator->id,
+        ]);
+    }
+
+    public function test_qr_scanner_payload_auto_verifies_valid_transaction(): void
+    {
+        $user = User::factory()->create(['role' => 'pengguna']);
+        $verifikator = User::factory()->create(['role' => 'verifikator']);
+        $item = Item::create([
+            'code' => 'SCAN-001',
+            'name' => 'Barang Scan',
+            'unit' => 'pcs',
+            'stock' => 6,
+            'minimum_stock' => 1,
+            'approval_threshold' => 10,
+        ]);
+
+        $this->actingAs($user)->post(route('movements.store'), [
+            'item_id' => $item->id,
+            'type' => 'out',
+            'quantity' => 1,
+            'movement_date' => now()->toDateString(),
+        ]);
+
+        $movement = StockMovement::latest('id')->first();
+
+        $this->actingAs($verifikator)->get(route('verify.scan'))->assertOk()->assertSee('Scan QR Verifikasi');
+        $this->actingAs($verifikator)->post(route('verify.scan.store'), [
+            'qr_payload' => route('verify.movement', $movement->verification_token),
+        ])->assertRedirect(route('verify.movement', $movement->verification_token));
+
+        $this->assertDatabaseHas('stock_movements', [
+            'id' => $movement->id,
+            'verified_by' => $verifikator->id,
+        ]);
+    }
+
+    public function test_future_dates_are_rejected_for_stock_activity(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $item = Item::create([
+            'code' => 'DATE-001',
+            'name' => 'Barang Tanggal',
+            'unit' => 'pcs',
+            'stock' => 5,
+            'minimum_stock' => 1,
+        ]);
+
+        $futureDate = now()->addDay()->toDateString();
+
+        $this->actingAs($admin)->post(route('movements.store'), [
+            'item_id' => $item->id,
+            'type' => 'in',
+            'quantity' => 1,
+            'movement_date' => $futureDate,
+        ])->assertSessionHasErrors('movement_date');
+
+        $this->actingAs($admin)->post(route('stock-opnames.store'), [
+            'item_id' => $item->id,
+            'opname_date' => $futureDate,
+            'actual_stock' => 5,
+        ])->assertSessionHasErrors('opname_date');
+    }
+}

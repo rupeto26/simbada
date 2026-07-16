@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Category;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class CategoryController extends Controller
+{
+    public function index()
+    {
+        return view('categories.index', [
+            'categories' => Category::with(['parent'])->withCount('items')->orderBy('is_active', 'desc')->orderBy('code')->orderBy('name')->paginate(10),
+        ]);
+    }
+
+    public function create()
+    {
+        return view('categories.create', [
+            'parents' => Category::where('is_active', true)->orderBy('code')->orderBy('name')->get(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        Category::create($this->validatedData($request));
+
+        return redirect()->route('categories.index')->with('success', 'Kategori berhasil ditambahkan.');
+    }
+
+    public function edit(Category $category)
+    {
+        return view('categories.edit', [
+            'category' => $category,
+            'parents' => Category::where('is_active', true)
+                ->whereKeyNot($category->id)
+                ->orderBy('code')
+                ->orderBy('name')
+                ->get(),
+        ]);
+    }
+
+    public function update(Request $request, Category $category)
+    {
+        $category->update($this->validatedData($request, $category));
+
+        return redirect()->route('categories.index')->with('success', 'Kategori berhasil diperbarui.');
+    }
+
+    public function destroy(Category $category)
+    {
+        $category->update(['is_active' => false]);
+
+        return redirect()->route('categories.index')->with('success', 'Kategori berhasil dinonaktifkan.');
+    }
+
+    private function validatedData(Request $request, ?Category $category = null): array
+    {
+        $categoryId = $category?->id;
+
+        $data = $request->validate([
+            'parent_id' => ['nullable', 'exists:categories,id'],
+            'segment_code' => ['required', 'string', 'max:10', 'regex:/^[0-9]+$/'],
+            'name' => ['required', 'string', 'max:100', Rule::unique('categories', 'name')->ignore($categoryId)],
+            'description' => ['nullable', 'string', 'max:255'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        if ($category && (int) ($data['parent_id'] ?? 0) === $category->id) {
+            throw ValidationException::withMessages([
+                'parent_id' => 'Kategori tidak bisa menjadi induk untuk dirinya sendiri.',
+            ]);
+        }
+
+        $parent = filled($data['parent_id'] ?? null)
+            ? Category::find($data['parent_id'])
+            : null;
+        $data['code'] = $parent
+            ? $parent->code.'.'.$data['segment_code']
+            : $data['segment_code'];
+
+        if (Category::where('code', $data['code'])->when($categoryId, fn ($query) => $query->whereKeyNot($categoryId))->exists()) {
+            throw ValidationException::withMessages([
+                'segment_code' => 'Kode level ini sudah digunakan pada induk yang dipilih.',
+            ]);
+        }
+
+        unset($data['segment_code']);
+
+        return $data;
+    }
+}

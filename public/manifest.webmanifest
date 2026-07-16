@@ -1,0 +1,17 @@
+{
+  "name": "SIMBADA-SEKOPER",
+  "short_name": "SIMBADA-SEKOPER",
+  "start_url": "/login",
+  "display": "standalone",
+  "background_color": "#f6f8fb",
+  "theme_color": "#0f766e",
+  "description": "Sistem Informasi Manajemen Barang Persediaan Direktorat Jenderal Penanganan Sengketa dan Konflik Pertanahan.",
+  "icons": [
+    {
+      "src": "/icons/simba-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

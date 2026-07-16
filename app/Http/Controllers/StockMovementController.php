@@ -1,0 +1,267 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AuditLog;
+use App\Models\Item;
+use App\Models\ItemStock;
+use App\Models\Location;
+use App\Models\StockMovement;
+use App\Models\User;
+use Endroid\QrCode\Builder\Builder;
+use Endroid\QrCode\Writer\SvgWriter;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class StockMovementController extends Controller
+{
+    public function index()
+    {
+        $user = request()->user();
+
+        return view('movements.index', [
+            'movements' => StockMovement::with(['item', 'location', 'user', 'approver'])
+                ->when($user->isPengguna(), fn ($query) => $query->where('user_id', $user->id))
+                ->when($user->isPengelola(), fn ($query) => $query->where('type', 'in'))
+                ->when(request('item_id'), fn ($query, $itemId) => $query->where('item_id', $itemId))
+                ->when(request('location_id'), fn ($query, $locationId) => $query->where('location_id', $locationId))
+                ->when(request('user_id') && $user->isAdmin(), fn ($query) => $query->where('user_id', request('user_id')))
+                ->when(request('search'), function ($query, $search) {
+                    $query->whereHas('item', function ($itemQuery) use ($search) {
+                        $itemQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('code', 'like', "%{$search}%");
+                    });
+                })
+                ->when(request('type'), fn ($query, $type) => $query->where('type', $type))
+                ->when(request('status'), fn ($query, $status) => $query->where('status', $status))
+                ->when(request('verified') === 'no' && $user->canVerifyStockActivity(), fn ($query) => $query->whereNull('verified_at'))
+                ->when(request('verified') === 'yes' && $user->canVerifyStockActivity(), fn ($query) => $query->whereNotNull('verified_at'))
+                ->when(request('date_from'), fn ($query, $date) => $query->whereDate('movement_date', '>=', $date))
+                ->when(request('date_to'), fn ($query, $date) => $query->whereDate('movement_date', '<=', $date))
+                ->latest('movement_date')
+                ->latest()
+                ->paginate(12)
+                ->withQueryString(),
+            'items' => Item::where('is_active', true)->orderBy('name')->get(),
+            'locations' => Location::where('is_active', true)->orderBy('name')->get(),
+            'users' => $user->isAdmin() ? User::where('is_active', true)->orderBy('name')->get() : collect(),
+        ]);
+    }
+
+    public function create()
+    {
+        $allowedTypes = $this->allowedTypes();
+        abort_if($allowedTypes === [], 403, 'Role Anda tidak diizinkan mencatat transaksi stok.');
+
+        return view('movements.create', [
+            'items' => Item::where('is_active', true)->orderBy('name')->get(),
+            'locations' => Location::where('is_active', true)->orderBy('name')->get(),
+            'allowedTypes' => $allowedTypes,
+        ]);
+    }
+
+    public function receipt(StockMovement $movement)
+    {
+        if (! $movement->verification_token) {
+            $movement->update(['verification_token' => (string) Str::uuid()]);
+        }
+
+        return view('movements.receipt', [
+            'movement' => $movement->load(['item.category', 'item.location', 'location', 'user', 'approver', 'verifier']),
+            'verificationUrl' => route('verify.movement', $movement->verification_token),
+            'qrSvg' => $this->qrSvg(route('verify.movement', $movement->verification_token)),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'item_id' => ['required', 'exists:items,id,is_active,1'],
+            'location_id' => ['nullable', 'exists:locations,id,is_active,1'],
+            'type' => ['required', 'in:in,out'],
+            'quantity' => ['required', 'integer', 'min:1'],
+            'movement_date' => ['required', 'date', 'before_or_equal:today'],
+            'reference' => ['nullable', 'string', 'max:100'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        if (! in_array($data['type'], $this->allowedTypes(), true)) {
+            abort(403, 'Role Anda tidak diizinkan mencatat tipe transaksi ini.');
+        }
+
+        $movement = DB::transaction(function () use ($data) {
+            $item = Item::whereKey($data['item_id'])->lockForUpdate()->firstOrFail();
+            $inputQuantity = (int) $data['quantity'];
+            $unitConversion = $data['type'] === 'in' ? max(1, (int) ($item->purchase_unit_conversion ?? 1)) : 1;
+            $inputUnit = $data['type'] === 'in'
+                ? ($item->purchase_unit ?: $item->unit)
+                : $item->unit;
+            $convertedQuantity = $inputQuantity * $unitConversion;
+            $data['quantity'] = $convertedQuantity;
+            $data['location_id'] ??= $item->location_id ?: $this->defaultLocationId();
+            $itemStock = ItemStock::where('item_id', $item->id)
+                ->where('location_id', $data['location_id'])
+                ->lockForUpdate()
+                ->first();
+
+            if (! $itemStock) {
+                $itemStock = ItemStock::create([
+                    'item_id' => $item->id,
+                    'location_id' => $data['location_id'],
+                    'stock' => (int) $item->stock,
+                ]);
+            }
+
+            $stockBefore = $itemStock->stock;
+            $needsApproval = $data['type'] === 'out'
+                && $item->needsApprovalForOut($convertedQuantity, request()->user()->isAdmin());
+            $stockAfter = match (true) {
+                $needsApproval => $stockBefore,
+                $data['type'] === 'in' => $stockBefore + $data['quantity'],
+                default => $stockBefore - $data['quantity'],
+            };
+
+            if ($stockAfter < 0) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'Stok tidak cukup untuk transaksi keluar.',
+                ]);
+            }
+
+            $itemStock->update(['stock' => $stockAfter]);
+            $item->syncTotalStock();
+
+            $movement = StockMovement::create([
+                ...$data,
+                'user_id' => request()->user()->id,
+                'input_quantity' => $inputQuantity,
+                'input_unit' => $inputUnit,
+                'unit_conversion' => $unitConversion,
+                'status' => $needsApproval ? 'pending' : 'approved',
+                'approved_by' => $needsApproval ? null : request()->user()->id,
+                'approved_at' => $needsApproval ? null : now(),
+                'stock_before' => $stockBefore,
+                'stock_after' => $stockAfter,
+                'verification_token' => (string) Str::uuid(),
+            ]);
+
+            AuditLog::record('movement.create', 'Transaksi stok dicatat: '.$movement->item->name, $movement, [
+                'type' => $movement->type,
+                'status' => $movement->status,
+                'quantity' => $movement->quantity,
+                'input_quantity' => $movement->input_quantity,
+                'input_unit' => $movement->input_unit,
+            ]);
+
+            return $movement;
+        });
+
+        return redirect()->route('movements.receipt', $movement)->with('success', 'Transaksi stok berhasil dicatat. Bukti transaksi siap dicetak atau dipindai.');
+    }
+
+    public function approve(StockMovement $movement)
+    {
+        abort_unless(request()->user()->isAdmin(), 403);
+
+        if (! $movement->isPending()) {
+            return back()->withErrors(['movement' => 'Transaksi ini sudah diproses.']);
+        }
+
+        DB::transaction(function () use ($movement) {
+            $item = Item::whereKey($movement->item_id)->lockForUpdate()->firstOrFail();
+            $locationId = $movement->location_id ?: $item->location_id ?: $this->defaultLocationId();
+            $itemStock = ItemStock::where('item_id', $movement->item_id)
+                ->where('location_id', $locationId)
+                ->lockForUpdate()
+                ->first();
+            if (! $itemStock) {
+                $itemStock = ItemStock::create([
+                    'item_id' => $item->id,
+                    'location_id' => $locationId,
+                    'stock' => (int) $item->stock,
+                ]);
+            }
+            $stockAfter = $itemStock->stock - $movement->quantity;
+
+            if ($stockAfter < 0) {
+                throw ValidationException::withMessages([
+                    'movement' => 'Stok tidak cukup untuk menyetujui transaksi ini.',
+                ]);
+            }
+
+            $itemStock->update(['stock' => $stockAfter]);
+            $item->syncTotalStock();
+            $movement->update([
+                'status' => 'approved',
+                'approved_by' => request()->user()->id,
+                'approved_at' => now(),
+                'location_id' => $locationId,
+                'stock_before' => $itemStock->stock + $movement->quantity,
+                'stock_after' => $stockAfter,
+            ]);
+
+            AuditLog::record('movement.approve', 'Transaksi barang keluar disetujui.', $movement);
+        });
+
+        return back()->with('success', 'Transaksi barang keluar disetujui.');
+    }
+
+    public function reject(StockMovement $movement)
+    {
+        abort_unless(request()->user()->isAdmin(), 403);
+
+        if (! $movement->isPending()) {
+            return back()->withErrors(['movement' => 'Transaksi ini sudah diproses.']);
+        }
+
+        $movement->update([
+            'status' => 'rejected',
+            'approved_by' => request()->user()->id,
+            'approved_at' => now(),
+        ]);
+
+        AuditLog::record('movement.reject', 'Transaksi barang keluar ditolak.', $movement);
+
+        return back()->with('success', 'Transaksi barang keluar ditolak.');
+    }
+
+    private function allowedTypes(): array
+    {
+        $user = request()->user();
+
+        if ($user->isAdmin()) {
+            return ['in', 'out'];
+        }
+
+        if ($user->isPengelola()) {
+            return ['in'];
+        }
+
+        if ($user->isPengguna()) {
+            return ['out'];
+        }
+
+        return [];
+    }
+
+    private function qrSvg(string $value): string
+    {
+        $builder = new Builder(
+            writer: new SvgWriter(),
+            data: $value,
+            size: 180,
+            margin: 10
+        );
+
+        return $builder->build()->getString();
+    }
+
+    private function defaultLocationId(): int
+    {
+        return (int) Location::firstOrCreate(
+            ['name' => 'Gudang Pusat'],
+            ['description' => 'Lokasi default pengadaan sentral', 'is_active' => true]
+        )->id;
+    }
+}
