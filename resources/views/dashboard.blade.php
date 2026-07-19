@@ -140,20 +140,22 @@
                         <a class="button secondary compact" href="{{ route('reports.top-items-out.excel') }}">Excel</a>
                     @endif
                 </div>
-                <table class="compact-table">
-                    <thead><tr><th>Barang</th><th>Total Qty</th><th>Frekuensi</th></tr></thead>
-                    <tbody>
-                        @forelse ($topUsedItems as $row)
-                            <tr>
-                                <td><strong>{{ $row->item?->name ?? '-' }}</strong><span>{{ $row->item?->category?->name ?? '-' }}</span></td>
-                                <td>{{ $row->total_quantity }}</td>
-                                <td>{{ $row->total_transactions }}</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="3" class="muted">Belum ada data barang keluar.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
+                <div class="dashboard-table-scroll">
+                    <table class="compact-table">
+                        <thead><tr><th>Barang</th><th>Total Qty</th><th>Frekuensi</th></tr></thead>
+                        <tbody>
+                            @forelse ($topUsedItems as $row)
+                                <tr>
+                                    <td><strong title="{{ $row->item?->name ?? '-' }}">{{ $row->item?->name ?? '-' }}</strong><span title="{{ $row->item?->category?->name ?? '-' }}">{{ $row->item?->category?->name ?? '-' }}</span></td>
+                                    <td>{{ $row->total_quantity }}</td>
+                                    <td>{{ $row->total_transactions }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="3" class="muted">Belum ada data barang keluar.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </section>
 
             <section class="card">
@@ -164,14 +166,15 @@
                     </div>
                     <a class="button secondary compact" href="{{ route($user->isAdmin() ? 'items.index' : 'stock.index', ['status' => 'low']) }}">Tambah Stok</a>
                 </div>
+                <div class="dashboard-table-scroll">
                 <table class="compact-table">
                     <thead><tr><th>Barang</th><th>Stok</th><th>Minimum</th></tr></thead>
                     <tbody>
                         @forelse ($lowestStockItems as $item)
                             <tr>
                                 <td>
-                                    <strong>{{ $item->name }}</strong>
-                                    <span>{{ $item->category?->name ?? '-' }}</span>
+                                    <strong title="{{ $item->name }}">{{ $item->name }}</strong>
+                                    <span title="{{ $item->category?->name ?? '-' }}">{{ $item->category?->name ?? '-' }}</span>
                                     @if ($item->is_priority)<span class="badge pending">Prioritas</span>@endif
                                 </td>
                                 <td><span class="badge {{ $item->is_low_stock ? 'low' : 'ok' }}">{{ $item->stock }} {{ $item->unit }}</span></td>
@@ -182,6 +185,7 @@
                         @endforelse
                     </tbody>
                 </table>
+                </div>
             </section>
 
             <section class="card">
@@ -192,12 +196,13 @@
                     </div>
                     <a class="button secondary compact" href="{{ route('reports.top-items-in.excel') }}">Excel</a>
                 </div>
+                <div class="dashboard-table-scroll">
                 <table class="compact-table">
                     <thead><tr><th>Barang</th><th>Total Qty</th><th>Frekuensi</th></tr></thead>
                     <tbody>
                         @forelse ($topIncomingItems as $row)
                             <tr>
-                                <td><strong>{{ $row->item?->name ?? '-' }}</strong><span>{{ $row->item?->category?->name ?? '-' }}</span></td>
+                                <td><strong title="{{ $row->item?->name ?? '-' }}">{{ $row->item?->name ?? '-' }}</strong><span title="{{ $row->item?->category?->name ?? '-' }}">{{ $row->item?->category?->name ?? '-' }}</span></td>
                                 <td>{{ $row->total_quantity }}</td>
                                 <td>{{ $row->total_transactions }}</td>
                             </tr>
@@ -206,6 +211,7 @@
                         @endforelse
                     </tbody>
                 </table>
+                </div>
             </section>
         </div>
     @elseif ($user->isVerifikator())

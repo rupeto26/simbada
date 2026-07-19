@@ -3,6 +3,185 @@ const savedTheme = localStorage.getItem('simba-theme');
             document.documentElement.dataset.theme = savedTheme;
         }
 
+        function initializeSearchableSelect(select) {
+            if (select.dataset.searchableReady === 'true') {
+                return;
+            }
+
+            select.dataset.searchableReady = 'true';
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'searchable-select';
+            select.parentNode.insertBefore(wrapper, select);
+            wrapper.appendChild(select);
+            select.classList.add('searchable-select-native');
+
+            const trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.className = 'searchable-select-trigger';
+            trigger.setAttribute('aria-haspopup', 'listbox');
+            trigger.setAttribute('aria-expanded', 'false');
+
+            const panel = document.createElement('div');
+            panel.className = 'searchable-select-panel';
+            panel.hidden = true;
+
+            const search = document.createElement('input');
+            search.type = 'search';
+            search.className = 'searchable-select-search';
+            search.placeholder = 'Cari pilihan...';
+            search.autocomplete = 'off';
+            search.setAttribute('aria-label', 'Cari pilihan');
+
+            const list = document.createElement('div');
+            list.className = 'searchable-select-options';
+            list.setAttribute('role', 'listbox');
+
+            panel.append(search, list);
+            wrapper.append(trigger, panel);
+
+            function optionLabel(option) {
+                return option.textContent.trim();
+            }
+
+            function renderOptions(query = '') {
+                const normalizedQuery = query.trim().toLocaleLowerCase('id');
+                const options = [...select.options].filter(function (option) {
+                    return !option.hidden && optionLabel(option).toLocaleLowerCase('id').includes(normalizedQuery);
+                });
+
+                list.replaceChildren();
+
+                options.forEach(function (option) {
+                    const item = document.createElement('button');
+                    item.type = 'button';
+                    item.className = 'searchable-select-option';
+                    item.textContent = optionLabel(option);
+                    item.disabled = option.disabled;
+                    item.setAttribute('role', 'option');
+                    item.setAttribute('aria-selected', option.selected ? 'true' : 'false');
+
+                    if (option.selected) {
+                        item.classList.add('selected');
+                    }
+
+                    item.addEventListener('click', function () {
+                        select.value = option.value;
+                        select.dispatchEvent(new Event('change', { bubbles: true }));
+                        closePanel();
+                    });
+
+                    list.appendChild(item);
+                });
+
+                if (options.length === 0) {
+                    const empty = document.createElement('p');
+                    empty.className = 'searchable-select-empty';
+                    empty.textContent = 'Pilihan tidak ditemukan.';
+                    list.appendChild(empty);
+                }
+            }
+
+            function syncTrigger() {
+                const selected = select.options[select.selectedIndex];
+                trigger.textContent = selected ? optionLabel(selected) : 'Pilih...';
+                trigger.disabled = select.disabled;
+                trigger.classList.toggle('placeholder', !select.value);
+                renderOptions(search.value);
+            }
+
+            function closePanel() {
+                panel.hidden = true;
+                wrapper.classList.remove('open');
+                wrapper.closest('form')?.classList.remove('searchable-select-active');
+                trigger.setAttribute('aria-expanded', 'false');
+                search.value = '';
+                syncTrigger();
+            }
+
+            function openPanel() {
+                if (select.disabled) {
+                    return;
+                }
+
+                document.querySelectorAll('.searchable-select.open').forEach(function (other) {
+                    if (other !== wrapper) {
+                        const otherPanel = other.querySelector('.searchable-select-panel');
+                        if (otherPanel) {
+                            otherPanel.hidden = true;
+                        }
+                        other.classList.remove('open');
+                        other.closest('form')?.classList.remove('searchable-select-active');
+                        other.querySelector('.searchable-select-trigger')?.setAttribute('aria-expanded', 'false');
+                    }
+                });
+
+                panel.hidden = false;
+                wrapper.classList.add('open');
+                wrapper.closest('form')?.classList.add('searchable-select-active');
+                trigger.setAttribute('aria-expanded', 'true');
+                search.value = '';
+                renderOptions();
+                window.requestAnimationFrame(function () {
+                    search.focus();
+                });
+            }
+
+            trigger.addEventListener('click', function () {
+                panel.hidden ? openPanel() : closePanel();
+            });
+
+            search.addEventListener('input', function () {
+                renderOptions(search.value);
+            });
+
+            function handleOptionNavigation(event) {
+                const choices = [...list.querySelectorAll('.searchable-select-option:not(:disabled)')];
+                const currentIndex = choices.indexOf(document.activeElement);
+
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    const nextIndex = event.key === 'ArrowDown' ? currentIndex + 1 : currentIndex - 1;
+                    (choices[nextIndex] || (event.key === 'ArrowDown' ? choices[0] : search))?.focus();
+                } else if (event.key === 'Escape') {
+                    closePanel();
+                    trigger.focus();
+                }
+            }
+
+            search.addEventListener('keydown', handleOptionNavigation);
+            list.addEventListener('keydown', handleOptionNavigation);
+            select.addEventListener('change', syncTrigger);
+            select.addEventListener('invalid', function () {
+                openPanel();
+                trigger.focus();
+            });
+
+            new MutationObserver(syncTrigger).observe(select, {
+                attributes: true,
+                childList: true,
+                subtree: true,
+            });
+
+            syncTrigger();
+        }
+
+        document.querySelectorAll('select').forEach(initializeSearchableSelect);
+
+        document.addEventListener('click', function (event) {
+            document.querySelectorAll('.searchable-select.open').forEach(function (wrapper) {
+                if (!wrapper.contains(event.target)) {
+                    const panel = wrapper.querySelector('.searchable-select-panel');
+                    if (panel) {
+                        panel.hidden = true;
+                    }
+                    wrapper.classList.remove('open');
+                    wrapper.closest('form')?.classList.remove('searchable-select-active');
+                    wrapper.querySelector('.searchable-select-trigger')?.setAttribute('aria-expanded', 'false');
+                }
+            });
+        });
+
         document.getElementById('theme-toggle')?.addEventListener('click', function () {
             const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
             document.documentElement.dataset.theme = nextTheme;

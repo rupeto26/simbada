@@ -72,7 +72,7 @@
             @if ($isStockView)
                 <thead><tr><th>Kode</th><th>Barang</th><th>Stok</th><th>Minimum</th><th>Status Stok</th><th>Aksi Cepat</th></tr></thead>
             @else
-                <thead><tr><th>Kode</th><th>Nama</th><th>Kategori</th><th>Lokasi</th><th>Stok</th><th>Konversi</th><th>Minimum</th><th>Approval</th><th>Flag</th><th>Status</th><th>Aksi</th></tr></thead>
+                <thead><tr><th>Kode</th><th>Nama</th><th>Kategori</th><th>Lokasi</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead>
             @endif
             <tbody>
                 @forelse ($items as $item)
@@ -101,14 +101,6 @@
                             <td>{{ $item->category?->name ?? '-' }}</td>
                             <td>{{ $item->location?->name ?? '-' }}</td>
                             <td>{{ $item->stock }} {{ $item->unit }}</td>
-                            <td>{{ $item->purchase_unit ?? $item->unit }} = {{ $item->purchase_unit_conversion ?? 1 }} {{ $item->unit }}</td>
-                            <td>{{ $item->minimum_stock }}</td>
-                            <td>{{ $item->approval_threshold }} {{ $item->unit }}</td>
-                            <td>
-                                @if ($item->is_priority)<span class="badge pending">Prioritas</span>@endif
-                                @if ($item->is_special_order)<span class="badge role">Pesanan khusus</span>@endif
-                                @unless ($item->is_priority || $item->is_special_order)<span class="muted">-</span>@endunless
-                            </td>
                             <td>
                                 <span class="badge {{ $item->is_active ? 'ok' : 'rejected' }}">{{ $item->is_active ? 'Aktif' : 'Nonaktif' }}</span>
                                 <span class="badge {{ $item->is_low_stock ? 'low' : 'ok' }}">{{ $item->is_low_stock ? 'Stok rendah' : 'Aman' }}</span>
@@ -126,7 +118,7 @@
                         @endif
                     </tr>
                 @empty
-                    <tr><td colspan="{{ $isStockView ? 6 : 11 }}"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none"><path d="m3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Belum ada barang</strong><p>Tambahkan barang pertama untuk mulai mengelola stok.</p></div></td></tr>
+                    <tr><td colspan="{{ $isStockView ? 6 : 7 }}"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none"><path d="m3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Belum ada barang</strong><p>Tambahkan barang pertama untuk mulai mengelola stok.</p></div></td></tr>
                 @endforelse
             </tbody>
         </table>

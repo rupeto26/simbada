@@ -88,7 +88,7 @@
     </form>
     <div class="table-wrap">
         <table>
-            <thead><tr><th>Tanggal</th><th>Barang</th><th>Lokasi</th><th>Tipe</th><th>Status</th><th>Verifikasi</th><th>Jumlah</th><th>Stok Lokasi</th><th>User</th><th>Referensi</th><th>Catatan</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>Tanggal</th><th>Barang</th><th>Lokasi</th><th>Tipe</th><th>Status</th><th>Verifikasi</th><th>Jumlah</th><th>User</th><th>Aksi</th></tr></thead>
             <tbody>
                 @forelse ($movements as $movement)
                     <tr>
@@ -104,10 +104,7 @@
                                 <div class="muted">= {{ $movement->quantity }} {{ $movement->item?->unit }}</div>
                             @endif
                         </td>
-                        <td>{{ $movement->stock_before }} ke {{ $movement->stock_after }}</td>
                         <td>{{ $movement->user?->name ?? '-' }}</td>
-                        <td>{{ $movement->reference }}</td>
-                        <td>{{ $movement->notes }}</td>
                         <td class="actions">
                             <a class="button secondary" href="{{ route('movements.receipt', $movement) }}">Bukti</a>
                             @if (auth()->user()->isAdmin() && $movement->isPending())
@@ -125,7 +122,7 @@
                         </td>
                     </tr>
             @empty
-                <tr><td colspan="12"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none"><path d="M7 7h13m0 0-4-4m4 4-4 4M17 17H4m0 0 4 4m-4-4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Belum ada transaksi</strong><p>Catat barang masuk atau keluar untuk melihat riwayat di sini.</p></div></td></tr>
+                <tr><td colspan="9"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none"><path d="M7 7h13m0 0-4-4m4 4-4 4M17 17H4m0 0 4 4m-4-4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Belum ada transaksi</strong><p>Catat barang masuk atau keluar untuk melihat riwayat di sini.</p></div></td></tr>
             @endforelse
             </tbody>
         </table>

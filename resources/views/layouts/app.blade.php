@@ -113,7 +113,9 @@
                 <span></span>
                 <nav class="main-menu"></nav>
                 <div class="profile-menu">
-                    <a class="button" href="{{ route('login') }}">Login</a>
+                    @unless (request()->routeIs('login'))
+                        <a class="button" href="{{ route('login') }}">Login</a>
+                    @endunless
                 </div>
             @endauth
         </div>
