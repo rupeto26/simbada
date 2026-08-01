@@ -1,4 +1,4 @@
--- SIMBADA-SEKOPER - MariaDB/phpMyAdmin import
+-- SIMBADA-SKP - MariaDB/phpMyAdmin import
 -- Import file ini dari phpMyAdmin pada database kosong.
 -- Akun awal:
 -- admin@simba.local / Admin@12345
@@ -397,6 +397,6 @@ INSERT INTO `stock_movements` (`id`, `item_id`, `user_id`, `type`, `status`, `ap
 (19, 2, 3, 'out', 'pending', NULL, NULL, 10, 11, 11, '2026-05-25', 'DEMO-PENDING-001', 'Permintaan besar menunggu approval admin.', '2026-05-25 10:00:00', '2026-05-25 10:00:00');
 
 INSERT INTO `audit_logs` (`id`, `user_id`, `action`, `subject_type`, `subject_id`, `description`, `properties`, `ip_address`, `created_at`, `updated_at`) VALUES
-(1, 1, 'system.seed', NULL, NULL, 'Data awal SIMBADA-SEKOPER dibuat untuk import production.', NULL, NULL, '2026-05-26 09:00:00', '2026-05-26 09:00:00');
+(1, 1, 'system.seed', NULL, NULL, 'Data awal SIMBADA-SKP dibuat untuk import production.', NULL, NULL, '2026-05-26 09:00:00', '2026-05-26 09:00:00');
 
 SET FOREIGN_KEY_CHECKS = 1;

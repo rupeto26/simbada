@@ -1,4 +1,4 @@
-# Panduan Deploy SIMBADA-SEKOPER ke Hosting
+# Panduan Deploy SIMBADA-SKP ke Hosting
 
 Panduan ini menyiapkan aplikasi untuk domain dan hosting production.
 

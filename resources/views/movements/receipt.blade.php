@@ -11,7 +11,7 @@
     <div class="card" style="max-width: 720px; margin: 24px auto;">
         <div class="actions" style="justify-content: space-between; border-bottom: 1px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 16px;">
             <div>
-                <h2 style="margin: 0;">SIMBADA-SEKOPER</h2>
+                <h2 style="margin: 0;">SIMBADA-SKP</h2>
                 <p class="muted">Bukti transaksi keluar masuk barang</p>
             </div>
             <div class="actions">

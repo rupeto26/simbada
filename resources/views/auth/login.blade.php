@@ -5,7 +5,7 @@
         <section class="auth-intro">
             <h2>Sekretariat Direktorat Jenderal Penanganan Sengketa dan Konflik Pertanahan</h2>
             <div class="auth-visual">
-                <img src="/icons/simba-logo.png" alt="Logo SIMBADA-SEKOPER">
+                <img src="/icons/simba-logo.png" alt="Logo SIMBADA-SKP">
             </div>
         </section>
         <section>

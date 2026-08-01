@@ -3,10 +3,10 @@
 @section('content')
     <div class="auth-shell">
         <section class="auth-intro">
-            <h2>Daftar akses SIMBADA-SEKOPER</h2>
+            <h2>Daftar akses SIMBADA-SKP</h2>
             <p>Registrasi mandiri akan membuat akun pengguna. Admin akan mengecek dan menyetujui akun sebelum bisa masuk ke aplikasi.</p>
             <div class="auth-visual">
-                <img src="/icons/simba-logo.png" alt="Logo SIMBADA-SEKOPER">
+                <img src="/icons/simba-logo.png" alt="Logo SIMBADA-SKP">
             </div>
         </section>
         <section>

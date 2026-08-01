@@ -6,19 +6,19 @@
     <meta name="theme-color" content="#0f766e">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" href="/icons/simba-logo.png" type="image/png">
-    <title>{{ $title ?? 'SIMBADA-SEKOPER' }}</title>
+    <title>{{ $title ?? 'SIMBADA-SKP' }}</title>
     <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
     <header>
         <div class="topbar">
-            <a class="brand" href="{{ route('dashboard') }}" aria-label="Ke dashboard SIMBADA-SEKOPER">
+            <a class="brand" href="{{ route('dashboard') }}" aria-label="Ke dashboard SIMBADA-SKP">
                 <div class="brand-mark">
-                    <img src="/icons/simba-logo.png" alt="Logo SIMBADA-SEKOPER">
+                    <img src="/icons/simba-logo.png" alt="Logo SIMBADA-SKP">
                 </div>
                 <div>
-                    <h1>SIMBADA-SEKOPER</h1>
-                    <small>Sistem Informasi Manajemen Barang Persediaan Direktorat Jenderal Penanganan Sengketa dan Konflik Pertanahan</small>
+                    <h1>SIMBADA-SKP</h1>
+                    <small>Sistem Informasi Manajemen Barang Persediaan</small>
                 </div>
             </a>
             @auth

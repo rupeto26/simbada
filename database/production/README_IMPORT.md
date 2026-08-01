@@ -1,4 +1,4 @@
-# Import Database SIMBADA-SEKOPER via phpMyAdmin
+# Import Database SIMBADA-SKP via phpMyAdmin
 
 Gunakan file `simba_phpmyadmin.sql` untuk hosting yang tidak menyediakan terminal.
 

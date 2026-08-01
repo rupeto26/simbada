@@ -21,7 +21,7 @@ class ExampleTest extends TestCase
         $response = $this->actingAs($user)->get('/');
 
         $response->assertStatus(200);
-        $response->assertSee('SIMBADA-SEKOPER');
+        $response->assertSee('SIMBADA-SKP');
     }
 
     public function test_guest_is_redirected_to_login(): void

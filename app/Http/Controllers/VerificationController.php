@@ -92,7 +92,7 @@ class VerificationController extends Controller
             return [$type, $token];
         }
 
-        abort(422, 'QR tidak valid untuk verifikasi SIMBADA-SEKOPER.');
+        abort(422, 'QR tidak valid untuk verifikasi SIMBADA-SKP.');
     }
 
     private function markMovementVerified(StockMovement $movement): void

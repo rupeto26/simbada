@@ -1,11 +1,11 @@
 {
-  "name": "SIMBADA-SEKOPER",
-  "short_name": "SIMBADA-SEKOPER",
+  "name": "SIMBADA-SKP",
+  "short_name": "SIMBADA-SKP",
   "start_url": "/login",
   "display": "standalone",
   "background_color": "#f6f8fb",
   "theme_color": "#0f766e",
-  "description": "Sistem Informasi Manajemen Barang Persediaan Direktorat Jenderal Penanganan Sengketa dan Konflik Pertanahan.",
+  "description": "Sistem Informasi Manajemen Barang Persediaan.",
   "icons": [
     {
       "src": "/icons/simba-logo.png",

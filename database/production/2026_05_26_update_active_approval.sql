@@ -1,5 +1,5 @@
 -- Patch database untuk fitur master aktif/nonaktif dan batas approval per barang.
--- Jalankan di phpMyAdmin setelah database SIMBADA-SEKOPER lama sudah ter-import.
+-- Jalankan di phpMyAdmin setelah database SIMBADA-SKP lama sudah ter-import.
 
 ALTER TABLE `items`
   ADD COLUMN IF NOT EXISTS `approval_threshold` int unsigned NOT NULL DEFAULT 10 AFTER `minimum_stock`,
