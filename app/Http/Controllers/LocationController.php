@@ -7,10 +7,21 @@ use Illuminate\Http\Request;
 
 class LocationController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         return view('locations.index', [
-            'locations' => Location::withCount('items')->orderBy('is_active', 'desc')->orderBy('name')->paginate(10),
+            'locations' => Location::withCount('items')
+                ->when($request->filled('search'), function ($query) use ($request) {
+                    $search = $request->string('search');
+                    $query->where(fn ($subQuery) => $subQuery
+                        ->where('name', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%"));
+                })
+                ->when($request->filled('active'), fn ($query) => $query->where('is_active', $request->boolean('active')))
+                ->orderBy('is_active', 'desc')
+                ->orderBy('name')
+                ->paginate(10)
+                ->withQueryString(),
         ]);
     }
 

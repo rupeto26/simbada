@@ -5,6 +5,40 @@
         <h2>Kategori Barang</h2>
         <a class="button" href="{{ route('categories.create') }}">Tambah Kategori</a>
     </div>
+    <form method="get" class="filter-form">
+        <details class="filter-panel" open>
+            <summary>Filter Kategori</summary>
+            <div class="filter-panel-body">
+                <div class="row">
+                    <div>
+                        <label for="search">Cari Kategori</label>
+                        <input id="search" name="search" value="{{ request('search') }}" placeholder="Kode, nama, atau deskripsi">
+                    </div>
+                    <div>
+                        <label for="parent_id">Kategori Induk</label>
+                        <select id="parent_id" name="parent_id">
+                            <option value="">Semua induk</option>
+                            @foreach ($parentCategories as $parentCategory)
+                                <option value="{{ $parentCategory->id }}" @selected(request('parent_id') == $parentCategory->id)>{{ $parentCategory->display_name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="active">Status</label>
+                        <select id="active" name="active">
+                            <option value="">Semua status</option>
+                            <option value="1" @selected(request('active') === '1')>Aktif</option>
+                            <option value="0" @selected(request('active') === '0')>Nonaktif</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="actions" style="margin-top: 14px;">
+                    <button class="button" type="submit">Terapkan Filter</button>
+                    <a class="button secondary" href="{{ route('categories.index') }}">Reset</a>
+                </div>
+            </div>
+        </details>
+    </form>
     <div class="table-wrap">
         <table class="action-table">
             <thead><tr><th>Kode</th><th>Nama</th><th>Induk</th><th>Deskripsi</th><th>Jumlah Barang</th><th>Status</th><th>Aksi</th></tr></thead>

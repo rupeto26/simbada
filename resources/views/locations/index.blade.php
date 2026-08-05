@@ -5,6 +5,31 @@
         <h2>Lokasi Gudang</h2>
         <a class="button" href="{{ route('locations.create') }}">Tambah Lokasi</a>
     </div>
+    <form method="get" class="filter-form">
+        <details class="filter-panel" open>
+            <summary>Filter Lokasi</summary>
+            <div class="filter-panel-body">
+                <div class="row">
+                    <div>
+                        <label for="search">Cari Lokasi</label>
+                        <input id="search" name="search" value="{{ request('search') }}" placeholder="Nama atau deskripsi lokasi">
+                    </div>
+                    <div>
+                        <label for="active">Status</label>
+                        <select id="active" name="active">
+                            <option value="">Semua status</option>
+                            <option value="1" @selected(request('active') === '1')>Aktif</option>
+                            <option value="0" @selected(request('active') === '0')>Nonaktif</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="actions" style="margin-top: 14px;">
+                    <button class="button" type="submit">Terapkan Filter</button>
+                    <a class="button secondary" href="{{ route('locations.index') }}">Reset</a>
+                </div>
+            </div>
+        </details>
+    </form>
     <div class="table-wrap">
         <table class="action-table">
             <thead><tr><th>Nama</th><th>Deskripsi</th><th>Jumlah Barang</th><th>Status</th><th>Aksi</th></tr></thead>

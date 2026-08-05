@@ -7,6 +7,49 @@
             <a class="button" href="{{ route('users.create') }}">Tambah User</a>
         </div>
     </div>
+    <form method="get" class="filter-form">
+        <details class="filter-panel" open>
+            <summary>Filter User</summary>
+            <div class="filter-panel-body">
+                <div class="row">
+                    <div>
+                        <label for="search">Cari User</label>
+                        <input id="search" name="search" value="{{ request('search') }}" placeholder="Nama atau email">
+                    </div>
+                    <div>
+                        <label for="role">Role</label>
+                        <select id="role" name="role">
+                            <option value="">Semua role</option>
+                            @foreach ($roles as $roleValue => $roleLabel)
+                                <option value="{{ $roleValue }}" @selected(request('role') === $roleValue)>{{ $roleLabel }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="status">Status Persetujuan</label>
+                        <select id="status" name="status">
+                            <option value="">Semua status</option>
+                            <option value="pending" @selected(request('status') === 'pending')>Pending</option>
+                            <option value="approved" @selected(request('status') === 'approved')>Disetujui</option>
+                            <option value="rejected" @selected(request('status') === 'rejected')>Ditolak</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="active">Status Aktif</label>
+                        <select id="active" name="active">
+                            <option value="">Semua</option>
+                            <option value="1" @selected(request('active') === '1')>Aktif</option>
+                            <option value="0" @selected(request('active') === '0')>Nonaktif</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="actions" style="margin-top: 14px;">
+                    <button class="button" type="submit">Terapkan Filter</button>
+                    <a class="button secondary" href="{{ route('users.index') }}">Reset</a>
+                </div>
+            </div>
+        </details>
+    </form>
     <div class="table-wrap">
         <table class="action-table">
             <thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Status</th><th>Aktif</th><th>Dibuat</th><th>Aksi</th></tr></thead>

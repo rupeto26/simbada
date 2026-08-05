@@ -9,10 +9,24 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         return view('users.index', [
-            'users' => User::orderBy('is_active', 'desc')->orderByRaw("case when status = 'pending' then 0 else 1 end")->orderBy('name')->paginate(10),
+            'users' => User::query()
+                ->when($request->filled('search'), function ($query) use ($request) {
+                    $search = $request->string('search');
+                    $query->where(fn ($subQuery) => $subQuery
+                        ->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%"));
+                })
+                ->when($request->filled('role'), fn ($query) => $query->where('role', $request->input('role')))
+                ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))
+                ->when($request->filled('active'), fn ($query) => $query->where('is_active', $request->boolean('active')))
+                ->orderBy('is_active', 'desc')
+                ->orderByRaw("case when status = 'pending' then 0 else 1 end")
+                ->orderBy('name')
+                ->paginate(10)
+                ->withQueryString(),
             'roles' => $this->roles(),
         ]);
     }

@@ -9,10 +9,26 @@ use Illuminate\Validation\ValidationException;
 
 class CategoryController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         return view('categories.index', [
-            'categories' => Category::with(['parent'])->withCount('items')->orderBy('is_active', 'desc')->orderBy('code')->orderBy('name')->paginate(10),
+            'categories' => Category::with(['parent'])
+                ->withCount('items')
+                ->when($request->filled('search'), function ($query) use ($request) {
+                    $search = $request->string('search');
+                    $query->where(fn ($subQuery) => $subQuery
+                        ->where('code', 'like', "%{$search}%")
+                        ->orWhere('name', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%"));
+                })
+                ->when($request->filled('parent_id'), fn ($query) => $query->where('parent_id', $request->integer('parent_id')))
+                ->when($request->filled('active'), fn ($query) => $query->where('is_active', $request->boolean('active')))
+                ->orderBy('is_active', 'desc')
+                ->orderBy('code')
+                ->orderBy('name')
+                ->paginate(10)
+                ->withQueryString(),
+            'parentCategories' => Category::orderBy('code')->orderBy('name')->get(),
         ]);
     }
 
