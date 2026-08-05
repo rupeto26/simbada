@@ -91,15 +91,19 @@
                                 <strong>{{ auth()->user()->name }}</strong>
                                 <span>{{ auth()->user()->role }}</span>
                             </div>
-                            <div class="avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
+                            @include('components.role-avatar', ['role' => auth()->user()->role])
                         </summary>
                         <div class="profile-panel">
-                            <p><strong>{{ auth()->user()->name }}</strong></p>
-                            <p class="muted">{{ auth()->user()->email }}</p>
-                            <p><span class="badge role">{{ auth()->user()->role }}</span></p>
+                            <div class="profile-panel-head">
+                                @include('components.role-avatar', ['role' => auth()->user()->role, 'large' => true])
+                                <div class="profile-panel-identity">
+                                    <strong>{{ auth()->user()->name }}</strong>
+                                    <span>{{ auth()->user()->email }}</span>
+                                    <span class="badge role">{{ auth()->user()->role }}</span>
+                                </div>
+                            </div>
                             <p><a class="button" href="{{ route('profile.edit') }}">Edit Profil</a></p>
-                            <p><button class="button secondary" type="button" id="theme-toggle" data-keep-text="true">Toggle Tema</button></p>
-                            @if (auth()->user()->isAdmin())
+                            @if (auth()->user()->isAdmin() && ! app()->environment('production'))
                                 <p><a class="button secondary" href="{{ route('backup.sqlite') }}">Backup SQLite</a></p>
                             @endif
                             <form action="{{ route('logout') }}" method="post" class="logout-form">
@@ -108,6 +112,15 @@
                             </form>
                         </div>
                     </details>
+                    <button class="theme-toggle" type="button" id="theme-toggle" data-keep-text="true" aria-label="Aktifkan mode gelap" title="Aktifkan mode gelap">
+                        <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/>
+                            <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                        <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M20.2 15.3A8.5 8.5 0 0 1 8.7 3.8 8.5 8.5 0 1 0 20.2 15.3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
                 </div>
             @else
                 <span></span>

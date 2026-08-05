@@ -7,10 +7,53 @@
             <p class="muted" style="margin: 6px 0 0;">Jejak aktivitas penting di aplikasi.</p>
         </div>
         <div class="actions">
-            <a class="button secondary" href="{{ route('audit-logs.excel') }}">Download Excel</a>
-            <a class="button secondary" href="{{ route('audit-logs.pdf') }}">Download PDF</a>
+            <a class="button secondary" href="{{ route('audit-logs.excel', request()->query()) }}">Download Excel</a>
+            <a class="button secondary" href="{{ route('audit-logs.pdf', request()->query()) }}">Download PDF</a>
         </div>
     </div>
+    <form method="get" class="filter-form">
+        <details class="filter-panel" open>
+            <summary>Filter Audit Log</summary>
+            <div class="filter-panel-body">
+                <div class="row">
+                    <div>
+                        <label for="search">Pencarian</label>
+                        <input id="search" name="search" value="{{ request('search') }}" placeholder="Aksi, deskripsi, user, email, atau IP">
+                    </div>
+                    <div>
+                        <label for="user_id">User</label>
+                        <select id="user_id" name="user_id">
+                            <option value="">Semua user</option>
+                            @foreach ($users as $filterUser)
+                                <option value="{{ $filterUser->id }}" @selected(request('user_id') == $filterUser->id)>{{ $filterUser->name }} - {{ $filterUser->email }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="action">Jenis Aksi</label>
+                        <select id="action" name="action">
+                            <option value="">Semua aksi</option>
+                            @foreach ($actions as $action)
+                                <option value="{{ $action }}" @selected(request('action') === $action)>{{ $action }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="date_from">Dari Tanggal</label>
+                        <input id="date_from" name="date_from" type="date" value="{{ request('date_from') }}">
+                    </div>
+                    <div>
+                        <label for="date_to">Sampai Tanggal</label>
+                        <input id="date_to" name="date_to" type="date" value="{{ request('date_to') }}">
+                    </div>
+                </div>
+                <div class="actions" style="margin-top: 14px;">
+                    <button class="button" type="submit">Terapkan Filter</button>
+                    <a class="button secondary" href="{{ route('audit-logs.index') }}">Reset</a>
+                </div>
+            </div>
+        </details>
+    </form>
     <div class="table-wrap">
         <table>
             <thead><tr><th>Waktu</th><th>User</th><th>Aksi</th><th>Deskripsi</th><th>IP</th></tr></thead>

@@ -93,5 +93,7 @@ Route::middleware('auth')->group(function () {
     Route::get('reports/top-items-in.pdf', [ReportController::class, 'topItemsInPdf'])->name('reports.top-items-in.pdf')->middleware('role:admin,pengelola');
     Route::get('reports/low-stock.xlsx', [ReportController::class, 'lowStockExcel'])->name('reports.low-stock.excel')->middleware('role:admin,pengelola');
     Route::get('reports/low-stock.pdf', [ReportController::class, 'lowStockPdf'])->name('reports.low-stock.pdf')->middleware('role:admin,pengelola');
-    Route::get('backup/sqlite', [BackupController::class, 'download'])->name('backup.sqlite')->middleware('role:admin');
+    if (! app()->environment('production')) {
+        Route::get('backup/sqlite', [BackupController::class, 'download'])->name('backup.sqlite')->middleware('role:admin');
+    }
 });

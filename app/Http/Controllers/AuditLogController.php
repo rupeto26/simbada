@@ -3,16 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use ZipArchive;
 
 class AuditLogController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         return view('audit-logs.index', [
-            'logs' => AuditLog::with('user')->latest()->paginate(20),
+            'logs' => $this->filteredQuery($request)->latest()->paginate(20)->withQueryString(),
+            'users' => User::orderBy('name')->get(),
+            'actions' => AuditLog::whereNotNull('action')->distinct()->orderBy('action')->pluck('action'),
         ]);
     }
 
@@ -30,7 +35,7 @@ class AuditLogController extends Controller
     {
         $rows = [['Waktu', 'User', 'Email', 'Aksi', 'Deskripsi', 'Subjek', 'IP']];
 
-        AuditLog::with('user')->latest()->chunk(100, function (Collection $logs) use (&$rows) {
+        $this->filteredQuery(request())->latest()->chunk(100, function (Collection $logs) use (&$rows) {
             foreach ($logs as $log) {
                 $rows[] = [
                     $log->created_at->format('Y-m-d H:i:s'),
@@ -45,6 +50,26 @@ class AuditLogController extends Controller
         });
 
         return $rows;
+    }
+
+    private function filteredQuery(Request $request): Builder
+    {
+        return AuditLog::with('user')
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = $request->string('search');
+                $query->where(function ($subQuery) use ($search) {
+                    $subQuery->where('action', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%")
+                        ->orWhere('ip_address', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn ($userQuery) => $userQuery
+                            ->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%"));
+                });
+            })
+            ->when($request->filled('user_id'), fn ($query) => $query->where('user_id', $request->integer('user_id')))
+            ->when($request->filled('action'), fn ($query) => $query->where('action', $request->input('action')))
+            ->when($request->filled('date_from'), fn ($query) => $query->whereDate('created_at', '>=', $request->input('date_from')))
+            ->when($request->filled('date_to'), fn ($query) => $query->whereDate('created_at', '<=', $request->input('date_to')));
     }
 
     private function downloadXlsx(string $filename, string $sheetName, array $rows): BinaryFileResponse

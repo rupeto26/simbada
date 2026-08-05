@@ -182,11 +182,31 @@ const savedTheme = localStorage.getItem('simba-theme');
             });
         });
 
-        document.getElementById('theme-toggle')?.addEventListener('click', function () {
+        const themeToggle = document.getElementById('theme-toggle');
+
+        function syncThemeToggle() {
+            if (!themeToggle) {
+                return;
+            }
+
+            const isDark = document.documentElement.dataset.theme === 'dark';
+            const label = isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap';
+            themeToggle.setAttribute('aria-label', label);
+            themeToggle.title = label;
+        }
+
+        themeToggle?.addEventListener('click', function () {
             const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
             document.documentElement.dataset.theme = nextTheme;
             localStorage.setItem('simba-theme', nextTheme);
+            themeToggle.classList.remove('is-switching');
+            void themeToggle.offsetWidth;
+            themeToggle.classList.add('is-switching');
+            window.setTimeout(() => themeToggle.classList.remove('is-switching'), 450);
+            syncThemeToggle();
         });
+
+        syncThemeToggle();
 
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {
