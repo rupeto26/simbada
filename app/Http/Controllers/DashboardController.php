@@ -15,8 +15,10 @@ class DashboardController extends Controller
         $user = request()->user();
         $categoryId = request('category_id');
         $itemId = request('item_id');
-        $trendType = in_array(request('type'), ['in', 'out'], true) ? request('type') : null;
-        $period = in_array(request('period'), ['weekly', 'monthly', 'yearly', 'all'], true) ? request('period') : 'monthly';
+        $trendType = request()->has('type')
+            ? (in_array(request('type'), ['in', 'out'], true) ? request('type') : null)
+            : 'out';
+        $period = in_array(request('period'), ['weekly', 'monthly', 'yearly', 'all'], true) ? request('period') : 'weekly';
         $analysisMode = in_array(request('analysis'), ['quantity', 'frequency'], true) ? request('analysis') : 'quantity';
         $recentMovements = StockMovement::with(['item', 'user'])
             ->when($user->isPengguna(), fn ($query) => $query->where('user_id', $user->id))
@@ -111,15 +113,18 @@ class DashboardController extends Controller
             ->when($categoryId, fn ($query) => $query->whereHas('item', fn ($itemQuery) => $itemQuery->where('category_id', $categoryId)))
             ->groupBy('movement_date', 'type')
             ->orderBy('movement_date')
-            ->get();
+            ->get()
+            ->mapWithKeys(fn ($row) => [
+                $row->movement_date->toDateString().'|'.$row->type => (int) $row->total,
+            ]);
 
         return collect(range($daysBack, 0))->map(function ($days) use ($summary) {
             $date = now()->subDays($days)->toDateString();
 
             return [
                 'label' => now()->subDays($days)->format('d M'),
-                'in' => (int) $summary->where('movement_date', $date)->where('type', 'in')->sum('total'),
-                'out' => (int) $summary->where('movement_date', $date)->where('type', 'out')->sum('total'),
+                'in' => $summary->get($date.'|in', 0),
+                'out' => $summary->get($date.'|out', 0),
             ];
         });
     }

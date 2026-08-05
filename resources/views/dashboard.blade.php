@@ -133,7 +133,7 @@
             <section class="card">
                 <div class="card-head">
                     <div>
-                        <h3>Barang Paling Sering Digunakan</h3>
+                        <h3>{{ $selectedAnalysis === 'frequency' ? 'Barang Paling Sering Digunakan' : 'Barang Paling Banyak Digunakan' }}</h3>
                         <p class="muted">Diurutkan berdasarkan {{ $selectedAnalysis === 'frequency' ? 'frekuensi transaksi' : 'total qty keluar' }}.</p>
                     </div>
                     @if ($user->isAdmin())
@@ -161,6 +161,32 @@
             <section class="card">
                 <div class="card-head">
                     <div>
+                        <h3>Barang Masuk Terbesar</h3>
+                        <p class="muted">Diurutkan berdasarkan {{ $selectedAnalysis === 'frequency' ? 'frekuensi transaksi' : 'total qty masuk' }}.</p>
+                    </div>
+                    <a class="button secondary compact" href="{{ route('reports.top-items-in.excel') }}">Excel</a>
+                </div>
+                <div class="dashboard-table-scroll">
+                <table class="compact-table">
+                    <thead><tr><th>Barang</th><th>Total Qty</th><th>Frekuensi</th></tr></thead>
+                    <tbody>
+                        @forelse ($topIncomingItems as $row)
+                            <tr>
+                                <td><strong title="{{ $row->item?->name ?? '-' }}">{{ $row->item?->name ?? '-' }}</strong><span title="{{ $row->item?->category?->name ?? '-' }}">{{ $row->item?->category?->name ?? '-' }}</span></td>
+                                <td>{{ $row->total_quantity }}</td>
+                                <td>{{ $row->total_transactions }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="3" class="muted">Belum ada data barang masuk.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <div>
                         <h3>Barang Dengan Stok Paling Sedikit</h3>
                         <p class="muted">Membantu menentukan prioritas restok.</p>
                     </div>
@@ -182,32 +208,6 @@
                             </tr>
                         @empty
                             <tr><td colspan="3" class="muted">Belum ada data stok.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-                </div>
-            </section>
-
-            <section class="card">
-                <div class="card-head">
-                    <div>
-                        <h3>Barang Masuk Terbesar</h3>
-                        <p class="muted">Diurutkan berdasarkan {{ $selectedAnalysis === 'frequency' ? 'frekuensi transaksi' : 'total qty masuk' }}.</p>
-                    </div>
-                    <a class="button secondary compact" href="{{ route('reports.top-items-in.excel') }}">Excel</a>
-                </div>
-                <div class="dashboard-table-scroll">
-                <table class="compact-table">
-                    <thead><tr><th>Barang</th><th>Total Qty</th><th>Frekuensi</th></tr></thead>
-                    <tbody>
-                        @forelse ($topIncomingItems as $row)
-                            <tr>
-                                <td><strong title="{{ $row->item?->name ?? '-' }}">{{ $row->item?->name ?? '-' }}</strong><span title="{{ $row->item?->category?->name ?? '-' }}">{{ $row->item?->category?->name ?? '-' }}</span></td>
-                                <td>{{ $row->total_quantity }}</td>
-                                <td>{{ $row->total_transactions }}</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="3" class="muted">Belum ada data barang masuk.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

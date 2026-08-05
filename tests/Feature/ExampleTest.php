@@ -24,6 +24,34 @@ class ExampleTest extends TestCase
         $response->assertSee('SIMBADA-SKP');
     }
 
+    public function test_dashboard_daily_trend_contains_approved_transaction_quantity(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $item = Item::create([
+            'code' => 'TREND-001',
+            'name' => 'Barang Tren',
+            'unit' => 'pcs',
+            'stock' => 7,
+            'minimum_stock' => 1,
+        ]);
+
+        StockMovement::create([
+            'item_id' => $item->id,
+            'user_id' => $admin->id,
+            'type' => 'in',
+            'status' => 'approved',
+            'quantity' => 7,
+            'stock_before' => 0,
+            'stock_after' => 7,
+            'movement_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/?period=weekly&type=in')
+            ->assertOk()
+            ->assertSee('Masuk 7');
+    }
+
     public function test_guest_is_redirected_to_login(): void
     {
         $this->get('/')->assertRedirect('/login');
