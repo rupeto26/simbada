@@ -17,7 +17,7 @@ class NotificationCenterController extends Controller
         return view('notifications.index', [
             'pendingUsers' => $user->isAdmin() ? User::where('is_active', true)->where('status', 'pending')->latest()->get() : collect(),
             'pendingMovements' => $user->isAdmin() ? StockMovement::with(['item', 'user'])->where('status', 'pending')->latest()->get() : collect(),
-            'pendingItemRequests' => $user->isAdmin() || $user->isPengelola() ? ItemRequest::with(['item', 'user'])->where('status', 'pending')->latest()->get() : collect(),
+            'pendingItemRequests' => $user->isAdmin() || $user->isPengelola() ? ItemRequest::with('user')->where('status', 'pending')->latest()->get() : collect(),
             'lowStockItems' => $user->isPengguna() ? collect() : Item::where('is_active', true)->whereColumn('stock', '<=', 'minimum_stock')->orderBy('stock')->get(),
             'recentLogs' => $user->isAdmin() ? AuditLog::with('user')->latest()->limit(8)->get() : collect(),
         ]);

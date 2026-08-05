@@ -29,6 +29,24 @@ class ExampleTest extends TestCase
         $this->get('/')->assertRedirect('/login');
     }
 
+    public function test_admin_can_open_notification_center_with_pending_item_requests(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        \App\Models\ItemRequest::create([
+            'user_id' => $admin->id,
+            'requested_name' => 'Kertas A4',
+            'quantity' => 1,
+            'unit' => 'rim',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/notifications')
+            ->assertOk()
+            ->assertSee('Request Barang Pending');
+    }
+
     public function test_admin_can_open_management_pages(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
