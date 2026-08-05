@@ -13,7 +13,16 @@
                 <select id="item_id" name="item_id" required>
                     <option value="">Pilih barang</option>
                     @foreach ($items as $item)
-                        <option value="{{ $item->id }}" @selected(old('item_id', request('item_id')) == $item->id)>{{ $item->code }} - {{ $item->name }} (stok {{ $item->stock }} {{ $item->unit }}, beli {{ $item->purchase_unit ?? $item->unit }}={{ $item->purchase_unit_conversion ?? 1 }} {{ $item->unit }})</option>
+                        @php
+                            $stockLabel = $item->code.' - '.$item->name.' (stok '.$item->stock.' '.$item->unit.')';
+                            $purchaseLabel = $item->code.' - '.$item->name.' (stok '.$item->stock.' '.$item->unit.', beli '.($item->purchase_unit ?? $item->unit).'='.($item->purchase_unit_conversion ?? 1).' '.$item->unit.')';
+                        @endphp
+                        <option
+                            value="{{ $item->id }}"
+                            data-out-label="{{ $stockLabel }}"
+                            data-in-label="{{ $purchaseLabel }}"
+                            @selected(old('item_id', request('item_id')) == $item->id)
+                        >{{ $stockLabel }}</option>
                     @endforeach
                 </select>
             </div>
@@ -60,4 +69,24 @@
             <a class="button secondary" href="{{ route('movements.index') }}">Batal</a>
         </div>
     </form>
+
+    <script>
+        (() => {
+            const typeSelect = document.getElementById('type');
+            const itemSelect = document.getElementById('item_id');
+
+            function updateItemLabels() {
+                const labelKey = typeSelect.value === 'in' ? 'inLabel' : 'outLabel';
+
+                [...itemSelect.options].forEach((option) => {
+                    if (option.dataset[labelKey]) {
+                        option.textContent = option.dataset[labelKey];
+                    }
+                });
+            }
+
+            typeSelect.addEventListener('change', updateItemLabels);
+            updateItemLabels();
+        })();
+    </script>
 @endsection

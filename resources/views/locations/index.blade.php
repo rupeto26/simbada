@@ -6,7 +6,7 @@
         <a class="button" href="{{ route('locations.create') }}">Tambah Lokasi</a>
     </div>
     <div class="table-wrap">
-        <table>
+        <table class="action-table">
             <thead><tr><th>Nama</th><th>Deskripsi</th><th>Jumlah Barang</th><th>Status</th><th>Aksi</th></tr></thead>
             <tbody>
                 @forelse ($locations as $location)

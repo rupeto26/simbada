@@ -6,7 +6,7 @@
         <a class="button" href="{{ route('categories.create') }}">Tambah Kategori</a>
     </div>
     <div class="table-wrap">
-        <table>
+        <table class="action-table">
             <thead><tr><th>Kode</th><th>Nama</th><th>Induk</th><th>Deskripsi</th><th>Jumlah Barang</th><th>Status</th><th>Aksi</th></tr></thead>
             <tbody>
                 @forelse ($categories as $category)

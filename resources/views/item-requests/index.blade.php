@@ -33,7 +33,7 @@
     </form>
 
     <div class="table-wrap">
-        <table>
+        <table class="action-table">
             <thead><tr><th>Tanggal</th><th>Barang Diminta</th><th>Jumlah</th><th>Pemohon</th><th>Status</th><th>Aksi</th></tr></thead>
             <tbody>
                 @forelse ($requests as $itemRequest)

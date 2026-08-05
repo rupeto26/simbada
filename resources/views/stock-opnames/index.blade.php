@@ -6,7 +6,7 @@
         <a class="button" href="{{ route('stock-opnames.create') }}">Catat Opname</a>
     </div>
     <div class="table-wrap">
-        <table>
+        <table class="action-table">
             <thead><tr><th>Tanggal</th><th>Barang</th><th>Lokasi</th><th>Stok Sistem</th><th>Stok Aktual</th><th>Selisih</th><th>Verifikasi</th><th>Aksi</th></tr></thead>
             <tbody>
                 @forelse ($opnames as $opname)

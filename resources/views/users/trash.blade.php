@@ -6,7 +6,7 @@
         <a class="button secondary" href="{{ route('users.index') }}">Kembali</a>
     </div>
     <div class="table-wrap">
-        <table>
+        <table class="action-table">
             <thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Dihapus</th><th>Aksi</th></tr></thead>
             <tbody>
                 @forelse ($users as $user)

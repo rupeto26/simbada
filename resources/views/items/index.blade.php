@@ -68,7 +68,7 @@
         </details>
     </form>
     <div class="table-wrap">
-        <table>
+        <table class="action-table">
             @if ($isStockView)
                 <thead><tr><th>Kode</th><th>Barang</th><th>Stok</th><th>Minimum</th><th>Status Stok</th><th>Aksi Cepat</th></tr></thead>
             @else

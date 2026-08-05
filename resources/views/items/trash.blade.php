@@ -6,7 +6,7 @@
         <a class="button secondary" href="{{ route('items.index') }}">Kembali</a>
     </div>
     <div class="table-wrap">
-        <table>
+        <table class="action-table">
             <thead><tr><th>Kode</th><th>Nama</th><th>Kategori</th><th>Lokasi</th><th>Dihapus</th><th>Aksi</th></tr></thead>
             <tbody>
                 @forelse ($items as $item)

@@ -8,7 +8,7 @@
         </div>
     </div>
     <div class="table-wrap">
-        <table>
+        <table class="action-table">
             <thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Status</th><th>Aktif</th><th>Dibuat</th><th>Aksi</th></tr></thead>
             <tbody>
                 @forelse ($users as $user)

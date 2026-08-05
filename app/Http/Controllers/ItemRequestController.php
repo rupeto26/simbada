@@ -69,9 +69,18 @@ class ItemRequestController extends Controller
     {
         abort_unless($request->user()->isAdmin() || $request->user()->isPengelola(), 403);
 
+        $allowedTransitions = [
+            'pending' => ['pending', 'approved', 'rejected'],
+            'approved' => ['approved', 'fulfilled'],
+            'rejected' => ['rejected'],
+            'fulfilled' => ['fulfilled'],
+        ];
+
         $data = $request->validate([
-            'status' => ['required', Rule::in(['pending', 'approved', 'rejected', 'fulfilled'])],
+            'status' => ['required', Rule::in($allowedTransitions[$itemRequest->status] ?? [])],
             'admin_notes' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'status.in' => 'Status request tidak dapat diubah ke pilihan tersebut.',
         ]);
 
         $itemRequest->update($data + [

@@ -47,6 +47,27 @@ class ExampleTest extends TestCase
             ->assertSee('Request Barang Pending');
     }
 
+    public function test_approved_item_request_cannot_be_rejected(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $itemRequest = \App\Models\ItemRequest::create([
+            'user_id' => $admin->id,
+            'requested_name' => 'Kertas A4',
+            'quantity' => 1,
+            'unit' => 'rim',
+            'status' => 'approved',
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('item-requests.review', $itemRequest), [
+                'status' => 'rejected',
+                'admin_notes' => 'Mencoba mengubah keputusan.',
+            ])
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame('approved', $itemRequest->fresh()->status);
+    }
+
     public function test_admin_can_open_management_pages(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

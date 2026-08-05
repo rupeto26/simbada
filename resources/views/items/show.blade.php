@@ -36,7 +36,7 @@
     </div>
     <h2>Stok Per Lokasi</h2>
     <div class="table-wrap">
-        <table>
+        <table class="action-table">
             <thead><tr><th>Lokasi/Unit Kerja</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead>
             <tbody>
                 @forelse ($item->locationStocks as $locationStock)

@@ -87,14 +87,14 @@
         </details>
     </form>
     <div class="table-wrap">
-        <table>
+        <table class="action-table movement-table">
             <thead><tr><th>Tanggal</th><th>Barang</th><th>Lokasi</th><th>Tipe</th><th>Status</th><th>Verifikasi</th><th>Jumlah</th><th>User</th><th>Aksi</th></tr></thead>
             <tbody>
                 @forelse ($movements as $movement)
                     <tr>
                         <td>{{ $movement->movement_date->format('d M Y') }}</td>
-                        <td>{{ $movement->item->name }}</td>
-                        <td>{{ $movement->location?->name ?? $movement->item?->location?->name ?? '-' }}</td>
+                        <td class="truncate-cell" title="{{ $movement->item->name }}">{{ $movement->item->name }}</td>
+                        <td class="truncate-cell" title="{{ $movement->location?->name ?? $movement->item?->location?->name ?? '-' }}">{{ $movement->location?->name ?? $movement->item?->location?->name ?? '-' }}</td>
                         <td><span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}</span></td>
                         <td><span class="badge {{ $movement->status }}">{{ ucfirst($movement->status) }}</span></td>
                         <td><span class="badge {{ $movement->isVerified() ? 'ok' : 'pending' }}">{{ $movement->isVerified() ? 'Terverifikasi' : 'Belum' }}</span></td>
@@ -104,7 +104,7 @@
                                 <div class="muted">= {{ $movement->quantity }} {{ $movement->item?->unit }}</div>
                             @endif
                         </td>
-                        <td>{{ $movement->user?->name ?? '-' }}</td>
+                        <td class="truncate-cell" title="{{ $movement->user?->name ?? '-' }}">{{ $movement->user?->name ?? '-' }}</td>
                         <td class="actions">
                             <a class="button secondary" href="{{ route('movements.receipt', $movement) }}">Bukti</a>
                             @if (auth()->user()->isAdmin() && $movement->isPending())

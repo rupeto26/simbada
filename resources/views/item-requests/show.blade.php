@@ -28,29 +28,28 @@
         </table>
     </div>
 
-    @if (auth()->user()->isAdmin() || auth()->user()->isPengelola())
+    @if ((auth()->user()->isAdmin() || auth()->user()->isPengelola()) && in_array($itemRequest->status, ['pending', 'approved'], true))
         <h2>Review Request</h2>
         <form action="{{ route('item-requests.review', $itemRequest) }}" method="post">
             @csrf
-            <div class="row">
-                <div>
-                    <label for="status">Status</label>
-                    <select id="status" name="status" required>
-                        <option value="pending" @selected($itemRequest->status === 'pending')>Pending</option>
-                        <option value="approved" @selected($itemRequest->status === 'approved')>Disetujui</option>
-                        <option value="rejected" @selected($itemRequest->status === 'rejected')>Ditolak</option>
-                        <option value="fulfilled" @selected($itemRequest->status === 'fulfilled')>Terpenuhi</option>
-                    </select>
-                </div>
-            </div>
             <label for="admin_notes">Catatan Tindak Lanjut</label>
             <textarea id="admin_notes" name="admin_notes" placeholder="Contoh: akan dicarikan merk sesuai, atau dibuat master barang baru.">{{ old('admin_notes', $itemRequest->admin_notes) }}</textarea>
             <div class="actions" style="margin-top: 16px;">
-                <button class="button" type="submit">Simpan Review</button>
+                <button class="button secondary" type="submit" name="status" value="{{ $itemRequest->status }}">Simpan Catatan</button>
+                @if ($itemRequest->status === 'pending')
+                    <button class="button" type="submit" name="status" value="approved" onclick="return confirm('Setujui request barang ini?')">Setujui Request</button>
+                    <button class="button danger" type="submit" name="status" value="rejected" onclick="return confirm('Tolak request barang ini? Keputusan ini tidak dapat diubah kembali.')">Tolak Request</button>
+                @else
+                    <button class="button" type="submit" name="status" value="fulfilled" onclick="return confirm('Tandai request ini sudah terpenuhi? Status tidak dapat diubah kembali.')">Tandai Terpenuhi</button>
+                @endif
                 @if (auth()->user()->isAdmin())
                     <a class="button secondary" href="{{ route('items.create') }}">Buat Master Barang</a>
                 @endif
             </div>
         </form>
+    @elseif ((auth()->user()->isAdmin() || auth()->user()->isPengelola()) && in_array($itemRequest->status, ['rejected', 'fulfilled'], true))
+        <div class="alert success" style="margin-top: 18px;">
+            Status request ini sudah final dan tidak dapat diubah kembali.
+        </div>
     @endif
 @endsection
