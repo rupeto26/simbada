@@ -9,7 +9,7 @@
     <title>{{ $title ?? 'SIMBADA-SKP' }}</title>
     <link rel="stylesheet" href="/css/app.css">
 </head>
-<body class="{{ request()->routeIs('movements.receipt') ? 'thermal-print-page' : '' }}">
+<body class="{{ request()->routeIs('movements.receipt') ? 'receipt-page' : '' }}">
     <header>
         <div class="topbar">
             <a class="brand" href="{{ route('dashboard') }}" aria-label="Ke dashboard SIMBADA-SKP">
@@ -87,10 +87,6 @@
                 <div class="profile-menu">
                     <details class="profile-dropdown">
                         <summary class="profile-card">
-                            <div class="profile-text">
-                                <strong>{{ auth()->user()->name }}</strong>
-                                <span>{{ auth()->user()->role }}</span>
-                            </div>
                             @include('components.role-avatar', ['role' => auth()->user()->role])
                         </summary>
                         <div class="profile-panel">
@@ -102,14 +98,16 @@
                                     <span class="badge role">{{ auth()->user()->role }}</span>
                                 </div>
                             </div>
-                            <p><a class="button" href="{{ route('profile.edit') }}">Edit Profil</a></p>
-                            @if (auth()->user()->isAdmin() && ! app()->environment('production'))
-                                <p><a class="button secondary" href="{{ route('backup.sqlite') }}">Backup SQLite</a></p>
-                            @endif
-                            <form action="{{ route('logout') }}" method="post" class="logout-form">
-                                @csrf
-                                <button class="button secondary" type="submit">Logout</button>
-                            </form>
+                            <div class="profile-panel-actions">
+                                <a class="button" href="{{ route('profile.edit') }}">Edit Profil</a>
+                                @if (auth()->user()->isAdmin() && ! app()->environment('production'))
+                                    <a class="button secondary" href="{{ route('backup.sqlite') }}">Backup SQLite</a>
+                                @endif
+                                <form action="{{ route('logout') }}" method="post" class="logout-form">
+                                    @csrf
+                                    <button class="button secondary" type="submit">Logout</button>
+                                </form>
+                            </div>
                         </div>
                     </details>
                     <button class="theme-toggle" type="button" id="theme-toggle" data-keep-text="true" aria-label="Aktifkan mode gelap" title="Aktifkan mode gelap">

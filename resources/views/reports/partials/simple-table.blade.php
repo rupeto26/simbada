@@ -1,4 +1,4 @@
-<div class="table-wrap simple-report-table">
+<div class="table-wrap simple-report-table {{ ($compact ?? false) ? 'report-preview-table' : 'report-detail-table' }}">
     <table>
         <thead>
             <tr>

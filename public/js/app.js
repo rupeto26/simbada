@@ -197,12 +197,10 @@ const savedTheme = localStorage.getItem('simba-theme');
 
         themeToggle?.addEventListener('click', function () {
             const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            themeToggle.dataset.transition = nextTheme;
             document.documentElement.dataset.theme = nextTheme;
             localStorage.setItem('simba-theme', nextTheme);
-            themeToggle.classList.remove('is-switching');
-            void themeToggle.offsetWidth;
-            themeToggle.classList.add('is-switching');
-            window.setTimeout(() => themeToggle.classList.remove('is-switching'), 450);
+            window.setTimeout(() => delete themeToggle.dataset.transition, 600);
             syncThemeToggle();
         });
 

@@ -88,16 +88,17 @@
     </form>
     <div class="table-wrap">
         <table class="action-table movement-table">
-            <thead><tr><th>Tanggal</th><th>Barang</th><th>Lokasi</th><th>Tipe</th><th>Status</th><th>Verifikasi</th><th>Jumlah</th><th>User</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>Tanggal</th><th>Barang</th><th>Tipe</th><th>Status</th><th>Jumlah</th><th>User</th><th>Aksi</th></tr></thead>
             <tbody>
                 @forelse ($movements as $movement)
                     <tr>
                         <td>{{ $movement->movement_date->format('d M Y') }}</td>
                         <td class="truncate-cell" title="{{ $movement->item->name }}">{{ $movement->item->name }}</td>
-                        <td class="truncate-cell" title="{{ $movement->location?->name ?? $movement->item?->location?->name ?? '-' }}">{{ $movement->location?->name ?? $movement->item?->location?->name ?? '-' }}</td>
                         <td><span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}</span></td>
-                        <td><span class="badge {{ $movement->status }}">{{ ucfirst($movement->status) }}</span></td>
-                        <td><span class="badge {{ $movement->isVerified() ? 'ok' : 'pending' }}">{{ $movement->isVerified() ? 'Terverifikasi' : 'Belum' }}</span></td>
+                        <td class="movement-status">
+                            <span class="badge {{ $movement->status }}">{{ ucfirst($movement->status) }}</span>
+                            <span class="badge {{ $movement->isVerified() ? 'ok' : 'pending' }}">{{ $movement->isVerified() ? 'Terverifikasi' : 'Belum verifikasi' }}</span>
+                        </td>
                         <td>
                             {{ $movement->input_quantity ?? $movement->quantity }} {{ $movement->input_unit ?? $movement->item?->unit }}
                             @if (($movement->unit_conversion ?? 1) > 1)
@@ -116,13 +117,11 @@
                                     @csrf
                                     <button class="button danger" type="submit">Reject</button>
                                 </form>
-                            @else
-                                <span class="muted">-</span>
                             @endif
                         </td>
                     </tr>
             @empty
-                <tr><td colspan="9"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none"><path d="M7 7h13m0 0-4-4m4 4-4 4M17 17H4m0 0 4 4m-4-4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Belum ada transaksi</strong><p>Catat barang masuk atau keluar untuk melihat riwayat di sini.</p></div></td></tr>
+                <tr><td colspan="7"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none"><path d="M7 7h13m0 0-4-4m4 4-4 4M17 17H4m0 0 4 4m-4-4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Belum ada transaksi</strong><p>Catat barang masuk atau keluar untuk melihat riwayat di sini.</p></div></td></tr>
             @endforelse
             </tbody>
         </table>

@@ -10,6 +10,16 @@
 
     <div class="report-list">
         @foreach ($reports as $report)
+            @php
+                $previewColumns = match ($report['key']) {
+                    'top-users-out', 'top-users-in' => [1, 3, 4],
+                    'top-items-out', 'top-items-in' => [2, 3, 4],
+                    'low-stock' => [1, 2, 3, 5],
+                    'stock' => [0, 1, 3, 4, 5],
+                    'movements' => [0, 2, 4, 5, 6, 10],
+                    default => array_keys($report['headers']),
+                };
+            @endphp
             <section class="card report-card">
                 <div class="card-head">
                     <h3>{{ $report['title'] }} <span class="help-dot" tabindex="0" data-tooltip="{{ $report['description'] }}">?</span></h3>
@@ -20,8 +30,12 @@
                     </div>
                 </div>
                 @include('reports.partials.simple-table', [
-                    'headers' => $report['headers'],
-                    'rows' => array_slice($report['rows'], 0, 5),
+                    'compact' => true,
+                    'headers' => array_values(array_intersect_key($report['headers'], array_flip($previewColumns))),
+                    'rows' => array_map(
+                        fn ($row) => array_values(array_intersect_key($row, array_flip($previewColumns))),
+                        array_slice($report['rows'], 0, 5)
+                    ),
                 ])
             </section>
         @endforeach
