@@ -37,6 +37,7 @@
 
 # Frontend dependencies (compiled public/build may be committed for cPanel)
 /node_modules
+/vendor
 /public/fonts-manifest.dev.json
 
 # Deployment archives generated locally
@@ -69,6 +70,5 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 
-# vendor/ is intentionally tracked so cPanel can run without Composer.
 # public/build/ is intentionally tracked so cPanel does not require Node.js.
-# Restore .gitignore.backup when the hosting supports Composer and Node.js.
+# vendor/ must be supplied through a deployment ZIP/artifact on hosts without Composer.
