@@ -1,30 +1,74 @@
-*.log
-.DS_Store
+# Environment files and credentials (never commit)
 .env
-.env.backup
-.env.production
-.phpactor.json
-.phpunit.result.cache
-/.codex
-/.cursor/
-/.idea
-/.nova
-/.phpunit.cache
-/.vscode
-/.zed
+.env.*
+!.env.example
+!.env.*.example
 /auth.json
-/node_modules
-/public/build
-/public/fonts-manifest.dev.json
-/public/hot
-/public/storage
 /storage/*.key
+*.pem
+*.p12
+*.pfx
+
+# Local databases and backups
+/database/*.sqlite
+/database/*.sqlite-*
+/database/*.db
+*.sql
+*.sql.gz
+
+# Laravel runtime data
+/bootstrap/cache/*
+!/bootstrap/cache/.gitignore
+/storage/app/*
+!/storage/app/.gitignore
+/storage/framework/cache/*
+!/storage/framework/cache/.gitignore
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitignore
+/storage/framework/testing/*
+!/storage/framework/testing/.gitignore
+/storage/framework/views/*
+!/storage/framework/views/.gitignore
+/storage/logs/*
+!/storage/logs/.gitignore
 /storage/pail
-/vendor
+/public/storage
+/public/hot
+
+# Frontend dependencies (compiled public/build may be committed for cPanel)
+/node_modules
+/public/fonts-manifest.dev.json
+
+# Deployment archives generated locally
+/*.zip
+/*.tar
+/*.tar.gz
+/deployment/
+/dist/
+
+# Test and analysis output
+/.phpunit.cache
+/.phpunit.result.cache
+/.phpunit.cache.result
+/.phpactor.json
+/.phpstan.cache
+/coverage/
+*.log
+
+# IDE, operating system, and local agent settings
+/.agents/
+/.codex/
+/.cursor/
+/.idea/
+/.nova/
+/.vscode/
+/.zed/
+.DS_Store
+Thumbs.db
 _ide_helper.php
 Homestead.json
 Homestead.yaml
-Thumbs.db
 
-AGENTS.md
-/.agents
+# vendor/ is intentionally tracked so cPanel can run without Composer.
+# public/build/ is intentionally tracked so cPanel does not require Node.js.
+# Restore .gitignore.backup when the hosting supports Composer and Node.js.
