@@ -167,7 +167,9 @@ class ItemController extends Controller
             'item_sequence' => ['nullable', 'regex:/^[0-9]{1,6}$/'],
             'category_id' => ['required', 'exists:categories,id'],
             'location_id' => ['nullable', 'exists:locations,id'],
-            'name' => ['required', 'string', 'max:150'],
+            'item_name' => ['nullable', 'required_without:name', 'string', 'max:150'],
+            'brand' => ['nullable', 'string', 'max:80'],
+            'name' => ['nullable', 'required_without:item_name', 'string', 'max:150'],
             'unit' => ['required', 'string', 'max:30'],
             'purchase_unit' => ['required', 'string', 'max:30'],
             'purchase_unit_conversion' => ['required', 'integer', 'min:1'],
@@ -181,6 +183,18 @@ class ItemController extends Controller
         ]);
 
         $data['is_special_order'] = (bool) ($data['is_special_order'] ?? false);
+        $baseName = trim((string) ($data['item_name'] ?? $data['name'] ?? ''));
+        $brand = trim((string) ($data['brand'] ?? ''));
+        $combinedName = trim($baseName.' '.$brand);
+
+        if (mb_strlen($combinedName) > 150) {
+            throw ValidationException::withMessages([
+                'brand' => 'Gabungan nama barang dan merek maksimal 150 karakter.',
+            ]);
+        }
+
+        $data['name'] = $combinedName;
+        unset($data['item_name'], $data['brand']);
         $category = Category::find($data['category_id']);
         if (! $this->isItemCategory($category)) {
             throw ValidationException::withMessages([

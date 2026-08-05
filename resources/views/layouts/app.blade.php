@@ -9,7 +9,7 @@
     <title>{{ $title ?? 'SIMBADA-SKP' }}</title>
     <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
+<body class="{{ request()->routeIs('movements.receipt') ? 'thermal-print-page' : '' }}">
     <header>
         <div class="topbar">
             <a class="brand" href="{{ route('dashboard') }}" aria-label="Ke dashboard SIMBADA-SKP">

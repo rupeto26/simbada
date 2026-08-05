@@ -1,16 +1,14 @@
 <div class="row">
     <div>
-        <label for="name">Nama Barang</label>
-        <input id="name" name="name" value="{{ old('name', $item->name ?? '') }}" required>
+        <label for="item_name">Nama Barang</label>
+        <input id="item_name" name="item_name" value="{{ old('item_name', $item->name ?? '') }}" placeholder="Contoh: Pulpen" required>
     </div>
     <div>
-        <label for="location_id">Lokasi</label>
-        <select id="location_id" name="location_id">
-            <option value="">Tanpa lokasi</option>
-            @foreach ($locations as $location)
-                <option value="{{ $location->id }}" @selected(old('location_id', $item->location_id ?? '') == $location->id)>{{ $location->name }}</option>
-            @endforeach
-        </select>
+        <label for="brand">Merek</label>
+        <input id="brand" name="brand" value="{{ old('brand') }}" placeholder="Contoh: Joyko">
+        @isset($item)
+            <p class="muted" style="margin: 6px 0 0;">Kosongkan jika merek sudah menjadi bagian dari nama barang.</p>
+        @endisset
     </div>
 </div>
 @php
@@ -33,10 +31,21 @@
         <input id="item_sequence" name="item_sequence" value="{{ old('item_sequence', $currentSequence) }}" inputmode="numeric" pattern="[0-9]{1,6}" placeholder="Auto">
     </div>
 </div>
-<div style="margin-top: 12px;">
-    <label for="full_code_preview">Preview Kode Lengkap</label>
-    <input id="full_code_preview" value="{{ old('code', $item->code ?? '') }}" readonly placeholder="1.01.03.01.001.000001">
-    <p id="category-selected-label" class="muted" style="margin: 6px 0 0;">Pilih level 1 sampai level 5. Kode barang boleh dikosongkan untuk nomor otomatis.</p>
+<div class="row" style="margin-top: 12px;">
+    <div>
+        <label for="full_code_preview">Preview Kode Lengkap</label>
+        <input id="full_code_preview" value="{{ old('code', $item->code ?? '') }}" readonly placeholder="1.01.03.01.001.000001">
+        <p id="category-selected-label" class="muted" style="margin: 6px 0 0;">Pilih level 1 sampai level 5. Kode barang boleh dikosongkan untuk nomor otomatis.</p>
+    </div>
+    <div>
+        <label for="location_id">Lokasi</label>
+        <select id="location_id" name="location_id">
+            <option value="">Tanpa lokasi</option>
+            @foreach ($locations as $location)
+                <option value="{{ $location->id }}" @selected(old('location_id', $item->location_id ?? '') == $location->id)>{{ $location->name }}</option>
+            @endforeach
+        </select>
+    </div>
 </div>
 <div class="row">
     <div>
