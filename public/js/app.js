@@ -208,7 +208,9 @@ const savedTheme = localStorage.getItem('simba-theme');
 
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {
-                navigator.serviceWorker.register('/service-worker.js').catch(function () {});
+                navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' })
+                    .then(registration => registration.update())
+                    .catch(function () {});
             });
         }
 

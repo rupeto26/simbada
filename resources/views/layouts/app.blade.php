@@ -7,7 +7,7 @@
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" href="/icons/simba-logo.png" type="image/png">
     <title>{{ $title ?? 'SIMBADA-SKP' }}</title>
-    <link rel="stylesheet" href="/css/app.css">
+    <link rel="stylesheet" href="/css/app.css?v={{ filemtime(public_path('css/app.css')) }}">
 </head>
 <body class="{{ request()->routeIs('movements.receipt') ? 'receipt-page' : '' }}">
     <header>
@@ -181,7 +181,7 @@
             </div>
         @endif
     @endauth
-    <script src="/js/app.js"></script>
+    <script src="/js/app.js?v={{ filemtime(public_path('js/app.js')) }}"></script>
 </body>
 </html>
 
