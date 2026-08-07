@@ -42,11 +42,30 @@ class VerificationController extends Controller
 
     public function movement(string $token)
     {
-        return view('verification.movement', [
-            'movement' => StockMovement::with(['item.category', 'item.location', 'user', 'approver', 'verifier'])
-                ->where('verification_token', $token)
-                ->firstOrFail(),
-        ]);
+        $movement = StockMovement::with('item')
+            ->where('verification_token', $token)
+            ->firstOrFail();
+
+        $generatedDocumentNumber = blank($movement->document_number);
+        $movement->ensureDocumentNumber();
+
+        if ($generatedDocumentNumber || blank($movement->document_hash)) {
+            $movement->issueDocumentSignature();
+            $movement->refresh();
+        }
+
+        $integrityValid = $movement->hasValidDocumentSignature();
+        $validationState = match (true) {
+            ! $integrityValid => ['label' => 'Data Berubah', 'class' => 'rejected', 'description' => 'Isi transaksi tidak lagi cocok dengan fingerprint saat dokumen diterbitkan.'],
+            $movement->status === 'rejected' => ['label' => 'Pengajuan Ditolak', 'class' => 'rejected', 'description' => 'Transaksi telah ditolak dan tidak dapat diverifikasi atau digunakan sebagai bukti yang berlaku.'],
+            $movement->status === 'pending' => ['label' => 'Menunggu Persetujuan', 'class' => 'pending', 'description' => 'Dokumen tercatat, tetapi transaksi belum mendapatkan persetujuan.'],
+            default => ['label' => 'Dokumen Valid & Disetujui', 'class' => 'ok', 'description' => 'Transaksi telah disetujui dan fingerprint cocok dengan data yang diterbitkan SIMBADA-SKP.'],
+        };
+
+        return response()
+            ->view('verification.movement', compact('movement', 'integrityValid', 'validationState'))
+            ->header('Cache-Control', 'no-store, private')
+            ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
     }
 
     public function verifyMovement(StockMovement $movement)
@@ -100,6 +119,17 @@ class VerificationController extends Controller
         if ($movement->isVerified()) {
             return;
         }
+
+        $generatedDocumentNumber = blank($movement->document_number);
+        $movement->ensureDocumentNumber();
+
+        if ($generatedDocumentNumber || blank($movement->document_hash)) {
+            $movement->issueDocumentSignature();
+            $movement->refresh();
+        }
+
+        abort_unless($movement->status === 'approved', 422, 'Transaksi belum disetujui atau sudah ditolak.');
+        abort_unless($movement->hasValidDocumentSignature(), 422, 'Fingerprint dokumen tidak cocok. Verifikasi dibatalkan.');
 
         $movement->update([
             'verified_by' => request()->user()->id,

@@ -811,6 +811,41 @@
         .boarding-gate > div:last-child strong { font-size: 12pt; }
         .boarding-gate > div:last-child span { font-size: 8pt; }
         .boarding-pass footer { padding: 2.5mm; border-top: .35mm solid #000; text-align: center; font-size: 7pt; }
+        .public-verification { width: min(760px, 100%); margin: 0 auto; }
+        .verification-card { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); }
+        .verification-head { position: static; z-index: auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 22px; padding: 26px; border-bottom: 1px solid var(--line); background: var(--panel); }
+        [data-theme="dark"] .verification-head { background: var(--panel); }
+        .verification-head h2 { margin: 5px 0; font-size: 25px; }
+        .verification-head p { margin: 0; color: var(--muted); }
+        .verification-brand { color: var(--brand-dark); font-size: 12px; font-weight: 900; letter-spacing: .12em; }
+        .verification-seal { flex: 0 0 auto; padding: 8px 12px; border-radius: 999px; font-size: 12px; font-weight: 900; white-space: nowrap; }
+        .verification-seal.ok { background: #dcfce7; color: #166534; }
+        .verification-seal.pending { background: #fef3c7; color: #92400e; }
+        .verification-seal.rejected { background: #fee2e2; color: #991b1b; }
+        .verification-summary { margin: 20px 26px 0; padding: 15px 16px; border: 1px solid; border-radius: 10px; }
+        .verification-summary.ok { border-color: #86efac; background: #f0fdf4; color: #166534; }
+        .verification-summary.pending { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+        .verification-summary.rejected { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+        [data-theme="dark"] .verification-summary { background: transparent; }
+        .verification-summary p { margin: 5px 0 0; line-height: 1.45; }
+        .verification-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 20px 26px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--line); }
+        .verification-cell { min-width: 0; padding: 14px 16px; background: var(--panel); }
+        .verification-fields .verification-wide,
+        .verification-fields .verification-item { grid-column: 1 / -1; }
+        .verification-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 18px; }
+        .verification-item-name { min-width: 0; }
+        .verification-item-name dd { overflow-wrap: anywhere; word-break: normal; }
+        .verification-item-quantity { min-width: max-content; text-align: right; }
+        .verification-item-quantity dd { white-space: nowrap; }
+        .verification-fields dt { margin-bottom: 5px; color: var(--muted); font-size: 12px; font-weight: 800; }
+        .verification-fields dd { margin: 0; font-weight: 800; overflow-wrap: anywhere; }
+        .verification-fingerprint { display: grid; gap: 5px; margin: 20px 26px 0; padding: 15px 16px; border: 1px dashed var(--line); border-radius: 10px; text-align: center; }
+        .verification-fingerprint span, .verification-fingerprint small { color: var(--muted); font-size: 11px; }
+        .verification-fingerprint code { color: var(--text); font-size: 14px; font-weight: 900; letter-spacing: .06em; }
+        .verification-footer { position: static; display: grid; gap: 14px; margin-top: 22px; padding: 20px 26px; border-top: 1px solid var(--line); background: #f8fafc; text-align: center; }
+        [data-theme="dark"] .verification-footer { background: #111827; }
+        .verification-footer p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+        .verification-footer .actions { justify-content: center; }
         .thermal-receipt {
             width: min(80mm, 100%);
             margin: 24px auto;
@@ -985,4 +1020,15 @@
             .receipt-detail-grid > div:nth-child(odd),
             .receipt-detail-grid > div:nth-child(even) { padding-inline: 0; border-left: 0; }
             .receipt-verification { grid-template-columns: 1fr; justify-items: center; margin: 20px; text-align: center; }
+            .verification-head { flex-direction: column; padding: 20px; }
+            .verification-summary, .verification-fields, .verification-fingerprint { margin-inline: 20px; }
+            .verification-fields { grid-template-columns: 1fr; }
+            .verification-fields .verification-cell { grid-column: 1; }
+            .verification-item { grid-template-columns: minmax(0, 1fr) auto; }
+            .verification-footer { padding-inline: 20px; }
+        }
+
+        @media (max-width: 420px) {
+            .verification-item { grid-template-columns: 1fr; align-items: start; gap: 10px; }
+            .verification-item-quantity { min-width: 0; text-align: left; }
         }

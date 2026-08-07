@@ -64,8 +64,15 @@ class StockMovementController extends Controller
 
     public function receipt(StockMovement $movement)
     {
+        $generatedDocumentNumber = blank($movement->document_number);
+        $movement->ensureDocumentNumber();
+
         if (! $movement->verification_token) {
             $movement->update(['verification_token' => (string) Str::uuid()]);
+        }
+
+        if ($generatedDocumentNumber || blank($movement->document_hash)) {
+            $movement->issueDocumentSignature();
         }
 
         return view('movements.receipt', [
@@ -146,6 +153,8 @@ class StockMovementController extends Controller
                 'verification_token' => (string) Str::uuid(),
             ]);
 
+            $movement->issueDocumentSignature();
+
             AuditLog::record('movement.create', 'Transaksi stok dicatat: '.$movement->item->name, $movement, [
                 'type' => $movement->type,
                 'status' => $movement->status,
@@ -200,6 +209,7 @@ class StockMovementController extends Controller
                 'stock_before' => $itemStock->stock + $movement->quantity,
                 'stock_after' => $stockAfter,
             ]);
+            $movement->issueDocumentSignature();
 
             AuditLog::record('movement.approve', 'Transaksi barang keluar disetujui.', $movement);
         });
@@ -220,6 +230,7 @@ class StockMovementController extends Controller
             'approved_by' => request()->user()->id,
             'approved_at' => now(),
         ]);
+        $movement->issueDocumentSignature();
 
         AuditLog::record('movement.reject', 'Transaksi barang keluar ditolak.', $movement);
 

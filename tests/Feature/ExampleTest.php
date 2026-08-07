@@ -24,6 +24,56 @@ class ExampleTest extends TestCase
         $response->assertSee('SIMBADA-SKP');
     }
 
+    public function test_public_can_validate_movement_without_seeing_internal_information(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Petugas Rahasia',
+            'email' => 'internal@example.test',
+        ]);
+        $item = Item::create([
+            'code' => '1.01.03.01.001.000001',
+            'name' => 'Kertas Validasi',
+            'unit' => 'rim',
+            'stock' => 10,
+            'minimum_stock' => 2,
+        ]);
+        $movement = StockMovement::create([
+            'item_id' => $item->id,
+            'user_id' => $user->id,
+            'type' => 'out',
+            'status' => 'approved',
+            'quantity' => 2,
+            'stock_before' => 12,
+            'stock_after' => 10,
+            'movement_date' => now()->toDateString(),
+            'reference' => 'REFERENSI-RAHASIA',
+            'notes' => 'CATATAN-RAHASIA',
+            'verification_token' => 'public-validation-token',
+        ]);
+        $movement->issueDocumentSignature();
+
+        $this->get(route('verify.movement', $movement->verification_token))
+            ->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
+            ->assertSee('Dokumen Valid')
+            ->assertSee('Kertas Validasi')
+            ->assertDontSee('Petugas Rahasia')
+            ->assertDontSee('internal@example.test')
+            ->assertDontSee('REFERENSI-RAHASIA')
+            ->assertDontSee('CATATAN-RAHASIA')
+            ->assertDontSee('12 → 10');
+
+        $movement->update(['notes' => 'DATA-DIUBAH-SETELAH-TERBIT']);
+
+        $this->get(route('verify.movement', $movement->verification_token))
+            ->assertOk()
+            ->assertSee('Data Berubah')
+            ->assertDontSee('DATA-DIUBAH-SETELAH-TERBIT');
+
+        $this->post(route('verify.movement.store', $movement))
+            ->assertRedirect(route('login'));
+    }
+
     public function test_dashboard_daily_trend_contains_approved_transaction_quantity(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

@@ -53,6 +53,7 @@
 /.phpunit.cache.result
 /.phpactor.json
 /.phpstan.cache
+/.composer-cache/
 /coverage/
 *.log
 

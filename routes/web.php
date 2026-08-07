@@ -31,8 +31,13 @@ Route::middleware('guest')->group(function () {
 
 Route::post('logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
+Route::get('verify/movement/{token}', [VerificationController::class, 'movement'])
+    ->middleware('throttle:30,1')
+    ->name('verify.movement');
+
 Route::middleware('auth')->group(function () {
     Route::get('/', DashboardController::class)->name('dashboard');
+    Route::redirect('dashboard', '/');
     Route::get('notifications', [NotificationCenterController::class, 'index'])->name('notifications.index');
     Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -73,7 +78,6 @@ Route::middleware('auth')->group(function () {
     Route::post('movements/{movement}/reject', [StockMovementController::class, 'reject'])->name('movements.reject')->middleware('role:admin');
     Route::get('verify/scan', [VerificationController::class, 'scanner'])->name('verify.scan')->middleware('role:admin,verifikator');
     Route::post('verify/scan', [VerificationController::class, 'scan'])->name('verify.scan.store')->middleware('role:admin,verifikator');
-    Route::get('verify/movement/{token}', [VerificationController::class, 'movement'])->name('verify.movement')->middleware('role:admin,verifikator');
     Route::post('verify/movement/{movement}', [VerificationController::class, 'verifyMovement'])->name('verify.movement.store')->middleware('role:admin,verifikator');
     Route::get('verify/opname/{token}', [VerificationController::class, 'opname'])->name('verify.opname')->middleware('role:admin,verifikator');
     Route::post('verify/opname/{opname}', [VerificationController::class, 'verifyOpname'])->name('verify.opname.store')->middleware('role:admin,verifikator');

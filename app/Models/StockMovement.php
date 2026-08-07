@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 
 class StockMovement extends Model
 {
@@ -24,6 +25,9 @@ class StockMovement extends Model
         'reference',
         'notes',
         'verification_token',
+        'document_hash',
+        'document_issued_at',
+        'document_number',
         'verified_by',
         'verified_at',
     ];
@@ -34,8 +38,16 @@ class StockMovement extends Model
             'movement_date' => 'date',
             'approved_at' => 'datetime',
             'verified_at' => 'datetime',
+            'document_issued_at' => 'datetime',
+            'item_id' => 'integer',
+            'location_id' => 'integer',
+            'user_id' => 'integer',
+            'approved_by' => 'integer',
+            'quantity' => 'integer',
             'input_quantity' => 'integer',
             'unit_conversion' => 'integer',
+            'stock_before' => 'integer',
+            'stock_after' => 'integer',
         ];
     }
 
@@ -72,5 +84,139 @@ class StockMovement extends Model
     public function isVerified(): bool
     {
         return $this->verified_at !== null;
+    }
+
+    public function transactionNumber(): string
+    {
+        return $this->ensureDocumentNumber();
+    }
+
+    public function ensureDocumentNumber(): string
+    {
+        if (filled($this->document_number)) {
+            return $this->document_number;
+        }
+
+        $prefix = $this->type === 'in' ? 'M' : 'K';
+        $year = ($this->created_at ?? now())->format('Y');
+
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $candidate = $prefix.$year.$this->randomDocumentSuffix();
+
+            try {
+                $updated = static::query()
+                    ->whereKey($this->getKey())
+                    ->whereNull('document_number')
+                    ->update(['document_number' => $candidate]);
+
+                if ($updated === 1) {
+                    $this->document_number = $candidate;
+
+                    if (filled($this->document_hash)) {
+                        $this->issueDocumentSignature();
+                    }
+
+                    return $candidate;
+                }
+
+                $this->refresh();
+
+                if (filled($this->document_number)) {
+                    return $this->document_number;
+                }
+            } catch (QueryException $exception) {
+                if (! in_array((string) $exception->getCode(), ['23000', '23505'], true)) {
+                    throw $exception;
+                }
+            }
+        }
+
+        throw new \RuntimeException('Nomor transaksi unik gagal dibuat. Silakan coba kembali.');
+    }
+
+    protected static function booted(): void
+    {
+        static::created(function (StockMovement $movement): void {
+            $movement->ensureDocumentNumber();
+        });
+
+        // Temporary lazy backfill: old rows receive a number when the app reads them.
+        static::retrieved(function (StockMovement $movement): void {
+            // Aggregate dashboard/report queries also hydrate this model, but those
+            // result rows are not real movements and do not contain a primary key.
+            if ($movement->getKey() !== null
+                && array_key_exists('document_number', $movement->getAttributes())
+                && blank($movement->document_number)) {
+                $movement->ensureDocumentNumber();
+            }
+        });
+    }
+
+    private function randomDocumentSuffix(): string
+    {
+        $alphabet = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+        $suffix = '';
+
+        for ($index = 0; $index < 5; $index++) {
+            $suffix .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
+
+        return $suffix;
+    }
+
+    public function issueDocumentSignature(): void
+    {
+        $this->refresh();
+
+        $this->forceFill([
+            'document_hash' => $this->calculateDocumentHash(),
+            'document_issued_at' => now(),
+        ])->saveQuietly();
+    }
+
+    public function hasValidDocumentSignature(): bool
+    {
+        return filled($this->document_hash)
+            && hash_equals($this->document_hash, $this->calculateDocumentHash());
+    }
+
+    public function documentFingerprint(): string
+    {
+        if (blank($this->document_hash)) {
+            return '-';
+        }
+
+        return implode('-', str_split(strtoupper(substr($this->document_hash, 0, 24)), 6));
+    }
+
+    private function calculateDocumentHash(): string
+    {
+        $payload = [
+            'id' => $this->getKey(),
+            'token' => $this->verification_token,
+            'item_id' => $this->item_id,
+            'location_id' => $this->location_id,
+            'user_id' => $this->user_id,
+            'type' => $this->type,
+            'status' => $this->status,
+            'approved_by' => $this->approved_by,
+            'approved_at' => $this->approved_at?->toISOString(),
+            'quantity' => $this->quantity,
+            'input_quantity' => $this->input_quantity,
+            'input_unit' => $this->input_unit,
+            'unit_conversion' => $this->unit_conversion,
+            'stock_before' => $this->stock_before,
+            'stock_after' => $this->stock_after,
+            'movement_date' => $this->movement_date?->format('Y-m-d'),
+            'reference' => $this->reference,
+            'notes' => $this->notes,
+            'document_number' => $this->document_number,
+        ];
+
+        return hash_hmac(
+            'sha256',
+            json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            (string) config('documents.signing_key')
+        );
     }
 }

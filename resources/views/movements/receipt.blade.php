@@ -23,7 +23,7 @@
             </div>
             <div class="receipt-number">
                 <span>No. Transaksi</span>
-                <strong>#{{ str_pad((string) $movement->id, 6, '0', STR_PAD_LEFT) }}</strong>
+                <strong>#{{ $movement->transactionNumber() }}</strong>
             </div>
         </header>
 
@@ -34,7 +34,10 @@
         </div>
 
         <section class="receipt-detail-grid">
-            <div><span>Tanggal</span><strong>{{ $movement->movement_date->format('d M Y') }}</strong></div>
+            <div>
+                <span>Waktu Transaksi</span>
+                <strong>{{ $movement->movement_date->format('d M Y') }} {{ $movement->created_at->timezone('Asia/Jakarta')->format('H:i:s') }} WIB</strong>
+            </div>
             <div><span>Referensi</span><strong>{{ $movement->reference ?? '-' }}</strong></div>
             <div><span>Kategori</span><strong>{{ $movement->item?->category?->name ?? '-' }}</strong></div>
             <div><span>Lokasi/Unit Kerja</span><strong>{{ $movement->location?->name ?? $movement->item?->location?->name ?? '-' }}</strong></div>
@@ -66,8 +69,8 @@
             <span>{{ $movement->type === 'in' ? 'Penerimaan barang' : 'Pengeluaran barang' }}</span>
         </div>
         <div class="boarding-info">
-            <div><small>NO. TRANSAKSI</small><strong>#{{ str_pad((string) $movement->id, 6, '0', STR_PAD_LEFT) }}</strong></div>
-            <div><small>TANGGAL</small><strong>{{ $movement->movement_date->format('d/m/Y') }}</strong></div>
+            <div><small>NO. TRANSAKSI</small><strong>#{{ $movement->transactionNumber() }}</strong></div>
+            <div><small>WAKTU TRANSAKSI</small><strong>{{ $movement->movement_date->format('d/m/Y') }} {{ $movement->created_at->timezone('Asia/Jakarta')->format('H:i:s') }}</strong></div>
             <div><small>STATUS</small><strong>{{ strtoupper($movement->status) }}</strong></div>
             <div><small>VALIDASI</small><strong>{{ $movement->isVerified() ? 'VALID' : 'BELUM' }}</strong></div>
         </div>
