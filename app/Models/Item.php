@@ -15,7 +15,9 @@ class Item extends Model
         'location_id',
         'name',
         'unit',
+        'stock_unit_id',
         'purchase_unit',
+        'purchase_unit_id',
         'purchase_unit_conversion',
         'stock',
         'minimum_stock',
@@ -23,6 +25,7 @@ class Item extends Model
         'is_priority',
         'is_special_order',
         'description',
+        'image_path',
         'is_active',
     ];
 
@@ -58,9 +61,41 @@ class Item extends Model
         return $this->belongsTo(Location::class);
     }
 
+    public function stockUnit()
+    {
+        return $this->belongsTo(Unit::class, 'stock_unit_id');
+    }
+
+    public function purchaseUnit()
+    {
+        return $this->belongsTo(Unit::class, 'purchase_unit_id');
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Item $item): void {
+            if ($item->stock_unit_id) {
+                $item->unit = Unit::find($item->stock_unit_id)?->symbol ?? $item->unit;
+            } elseif (filled($item->unit)) {
+                $item->stock_unit_id = Unit::findOrCreateBySymbol($item->unit)->id;
+            }
+            if ($item->purchase_unit_id) {
+                $item->purchase_unit = Unit::find($item->purchase_unit_id)?->symbol ?? $item->purchase_unit;
+            } else {
+                $item->purchase_unit_id = Unit::findOrCreateBySymbol($item->purchase_unit ?: $item->unit)->id;
+                $item->purchase_unit = Unit::find($item->purchase_unit_id)?->symbol ?? $item->purchase_unit;
+            }
+        });
+    }
+
     public function getIsLowStockAttribute(): bool
     {
         return $this->stock <= $this->minimum_stock;
+    }
+
+    public function getImageUrlAttribute(): ?string
+    {
+        return filled($this->image_path) ? asset($this->image_path) : null;
     }
 
     public function syncTotalStock(): void

@@ -17,6 +17,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StockOpnameController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\UnitController;
 use App\Http\Controllers\VerificationController;
 
 Route::get('manifest.webmanifest', [PwaAssetController::class, 'manifest']);
@@ -55,6 +56,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('items', ItemController::class)->middleware('role:admin');
     Route::resource('categories', CategoryController::class)->except(['show'])->middleware('role:admin');
     Route::resource('locations', LocationController::class)->except(['show'])->middleware('role:admin');
+    Route::resource('units', UnitController::class)->except(['show'])->middleware('role:admin');
     Route::get('users/trash', [UserController::class, 'trash'])->name('users.trash')->middleware('role:admin');
     Route::post('users/{user}/restore', [UserController::class, 'restore'])->name('users.restore')->middleware('role:admin');
     Route::delete('users/{user}/force-delete', [UserController::class, 'forceDelete'])->name('users.force-delete')->middleware('role:admin');
@@ -62,6 +64,7 @@ Route::middleware('auth')->group(function () {
     Route::post('users/{user}/approve', [UserController::class, 'approve'])->name('users.approve')->middleware('role:admin');
     Route::post('users/{user}/reject', [UserController::class, 'reject'])->name('users.reject')->middleware('role:admin');
     Route::get('stock', [ItemController::class, 'index'])->name('stock.index');
+    Route::get('catalog', [ItemController::class, 'catalog'])->name('catalog.index');
     Route::get('stock/{item}', [ItemController::class, 'show'])->name('stock.show');
     Route::get('movements', [StockMovementController::class, 'index'])->name('movements.index');
     Route::get('item-requests', [ItemRequestController::class, 'index'])->name('item-requests.index');

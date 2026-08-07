@@ -52,13 +52,14 @@
                 <input id="menu-toggle" class="menu-toggle" type="checkbox">
                 <label for="menu-toggle" class="menu-button">Menu</label>
                 <nav class="main-menu">
-                    <a class="menu-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}"><svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M4 13h6V4H4v9Zm10 7h6V4h-6v16ZM4 20h6v-4H4v4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Dashboard</a>
+                    <a class="menu-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}"><svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M4 13h6V4H4v9Zm10 7h6V4h-6v16ZM4 20h6v-4H4v4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Beranda</a>
                     @if (auth()->user()?->canReceiveStock() || auth()->user()?->canUseStock())
                         <a class="button" href="{{ route('movements.create') }}"><svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>Catat Transaksi</a>
                     @endif
                     <details class="nav-dropdown">
-                        <summary class="menu-link {{ request()->routeIs('stock.*') || request()->routeIs('movements.index') || request()->routeIs('notifications.*') || request()->routeIs('stock-opnames.*') || request()->routeIs('reports.*') ? 'active' : '' }}">Operasional @if ($notificationCount)<span class="nav-badge">{{ $notificationCount }}</span>@endif</summary>
+                        <summary class="menu-link {{ request()->routeIs('catalog.*') || request()->routeIs('stock.*') || request()->routeIs('movements.index') || request()->routeIs('notifications.*') || request()->routeIs('stock-opnames.*') || request()->routeIs('reports.*') ? 'active' : '' }}">Operasional @if ($notificationCount)<span class="nav-badge">{{ $notificationCount }}</span>@endif</summary>
                         <div class="nav-panel">
+                            <a class="menu-link {{ request()->routeIs('catalog.*') ? 'active' : '' }}" href="{{ route('catalog.index') }}">Katalog Barang</a>
                             <a class="menu-link {{ request()->routeIs('stock.*') ? 'active' : '' }}" href="{{ route('stock.index') }}">Stok Barang</a>
                             <a class="menu-link {{ request()->routeIs('movements.index') ? 'active' : '' }}" href="{{ route('movements.index') }}">Histori Transaksi @if ($pendingMovementCount)<span class="nav-badge">{{ $pendingMovementCount }}</span>@endif</a>
                             <a class="menu-link {{ request()->routeIs('item-requests.*') ? 'active' : '' }}" href="{{ route('item-requests.index') }}">Request Barang @if ($pendingItemRequestCount)<span class="nav-badge">{{ $pendingItemRequestCount }}</span>@endif</a>
@@ -74,11 +75,12 @@
                     </details>
                     @if (auth()->user()?->canManageItems())
                         <details class="nav-dropdown">
-                            <summary class="menu-link {{ request()->routeIs('items.*') || request()->routeIs('categories.*') || request()->routeIs('locations.*') || request()->routeIs('users.*') || request()->routeIs('audit-logs.*') ? 'active' : '' }}">Master Data @if ($pendingUserCount)<span class="nav-badge">{{ $pendingUserCount }}</span>@endif</summary>
+                            <summary class="menu-link {{ request()->routeIs('items.*') || request()->routeIs('categories.*') || request()->routeIs('locations.*') || request()->routeIs('units.*') || request()->routeIs('users.*') || request()->routeIs('audit-logs.*') ? 'active' : '' }}">Master Data @if ($pendingUserCount)<span class="nav-badge">{{ $pendingUserCount }}</span>@endif</summary>
                             <div class="nav-panel">
                                 <a class="menu-link {{ request()->routeIs('items.*') ? 'active' : '' }}" href="{{ route('items.index') }}">Master Barang</a>
                                 <a class="menu-link {{ request()->routeIs('categories.*') ? 'active' : '' }}" href="{{ route('categories.index') }}">Kategori</a>
                                 <a class="menu-link {{ request()->routeIs('locations.*') ? 'active' : '' }}" href="{{ route('locations.index') }}">Lokasi</a>
+                                <a class="menu-link {{ request()->routeIs('units.*') ? 'active' : '' }}" href="{{ route('units.index') }}">Satuan</a>
                                 <a class="menu-link {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}">User @if ($pendingUserCount)<span class="nav-badge">{{ $pendingUserCount }}</span>@endif</a>
                                 <a class="menu-link {{ request()->routeIs('audit-logs.*') ? 'active' : '' }}" href="{{ route('audit-logs.index') }}">Audit Log</a>
                             </div>

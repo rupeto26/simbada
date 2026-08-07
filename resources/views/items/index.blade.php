@@ -15,6 +15,9 @@
         @endif
     </div>
     <form method="get" class="filter-form">
+        @if ($isStockView && request('sort'))
+            <input type="hidden" name="sort" value="{{ request('sort') }}">
+        @endif
         <details class="filter-panel" open>
             <summary>Filter Barang</summary>
             <div class="filter-panel-body">
@@ -62,7 +65,7 @@
                 </div>
                 <div class="actions" style="margin-top: 14px;">
                     <button class="button" type="submit">Terapkan Filter</button>
-                    <a class="button secondary" href="{{ auth()->user()->canManageItems() ? route('items.index') : route('stock.index') }}">Reset</a>
+                    <a class="button secondary" href="{{ $isStockView ? route('stock.index', request('sort') ? ['sort' => request('sort')] : []) : route('items.index') }}">Reset</a>
                 </div>
             </div>
         </details>
@@ -70,7 +73,7 @@
     <div class="table-wrap">
         <table class="action-table">
             @if ($isStockView)
-                <thead><tr><th>Kode</th><th>Barang</th><th>Stok</th><th>Minimum</th><th>Status Stok</th><th>Aksi Cepat</th></tr></thead>
+                <thead><tr><th>Kode</th><th>Barang</th><th>Stok</th><th>Minimum</th><th>Status Stok</th><th>Flag</th><th>Aksi Cepat</th></tr></thead>
             @else
                 <thead><tr><th>Kode</th><th>Nama</th><th>Kategori</th><th>Lokasi</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead>
             @endif
@@ -86,6 +89,11 @@
                             <td><strong>{{ $item->stock }} {{ $item->unit }}</strong></td>
                             <td>{{ $item->minimum_stock }} {{ $item->unit }}</td>
                             <td><span class="badge {{ $item->is_low_stock ? 'low' : 'ok' }}">{{ $item->is_low_stock ? 'Stok rendah' : 'Aman' }}</span></td>
+                            <td class="item-flags">
+                                @if ($item->is_priority)<span class="badge pending">Prioritas</span>@endif
+                                @if ($item->is_special_order)<span class="badge role">Pesanan khusus</span>@endif
+                                @unless ($item->is_priority || $item->is_special_order)<span class="muted">-</span>@endunless
+                            </td>
                             <td class="actions">
                                 <a class="button secondary" href="{{ route('stock.show', $item) }}">Detail</a>
                                 @if (auth()->user()->canReceiveStock())
@@ -118,7 +126,7 @@
                         @endif
                     </tr>
                 @empty
-                    <tr><td colspan="{{ $isStockView ? 6 : 7 }}"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none"><path d="m3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Belum ada barang</strong><p>Tambahkan barang pertama untuk mulai mengelola stok.</p></div></td></tr>
+                    <tr><td colspan="7"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none"><path d="m3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Belum ada barang</strong><p>Tambahkan barang pertama untuk mulai mengelola stok.</p></div></td></tr>
                 @endforelse
             </tbody>
         </table>

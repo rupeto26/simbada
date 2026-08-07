@@ -7,6 +7,7 @@ use App\Models\Location;
 use App\Models\Item;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Models\Unit;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -68,11 +69,15 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($items as $item) {
+            $stockUnit = Unit::findOrCreateBySymbol($item['unit']);
             Item::updateOrCreate(['code' => $item['code']], [
                 'name' => $item['name'],
                 'category_id' => Category::where('name', $item['category'])->first()->id,
                 'location_id' => Location::where('name', $item['location'])->first()->id,
                 'unit' => $item['unit'],
+                'stock_unit_id' => $stockUnit->id,
+                'purchase_unit' => $item['unit'],
+                'purchase_unit_id' => $stockUnit->id,
                 'stock' => $item['stock'],
                 'minimum_stock' => $item['minimum_stock'],
                 'approval_threshold' => $item['approval_threshold'],

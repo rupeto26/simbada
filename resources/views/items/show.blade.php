@@ -10,6 +10,11 @@
             </div>
         @endif
     </div>
+    @if ($item->image_url)
+        <div class="item-detail-image-wrap">
+            <img class="item-detail-image" src="{{ $item->image_url }}" alt="Foto {{ $item->name }}">
+        </div>
+    @endif
     <div class="grid">
         <div class="card"><p class="muted">Kode</p><h3>{{ $item->code }}</h3></div>
         <div class="card"><p class="muted">Total Stok Semua Lokasi</p><h3>{{ $item->stock }} {{ $item->unit }}</h3></div>

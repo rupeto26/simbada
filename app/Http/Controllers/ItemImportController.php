@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Location;
+use App\Models\Unit;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -66,13 +67,17 @@ class ItemImportController extends Controller
             $locationId = blank($data['location'] ?? null)
                 ? null
                 : Location::firstOrCreate(['name' => trim($data['location'])], ['is_active' => true])->id;
+            $stockUnit = Unit::findOrCreateBySymbol($data['unit'] ?? 'pcs');
+            $purchaseUnit = Unit::findOrCreateBySymbol($data['purchase_unit'] ?? ($data['unit'] ?? 'pcs'));
 
             $item = Item::updateOrCreate(['code' => $code], [
                 'name' => trim($data['name']),
                 'category_id' => $category?->id,
                 'location_id' => $locationId,
-                'unit' => $data['unit'] ?? 'pcs',
-                'purchase_unit' => $data['purchase_unit'] ?? ($data['unit'] ?? 'pcs'),
+                'unit' => $stockUnit->symbol,
+                'stock_unit_id' => $stockUnit->id,
+                'purchase_unit' => $purchaseUnit->symbol,
+                'purchase_unit_id' => $purchaseUnit->id,
                 'purchase_unit_conversion' => max(1, (int) ($data['purchase_unit_conversion'] ?? 1)),
                 'stock' => max(0, (int) ($data['stock'] ?? 0)),
                 'minimum_stock' => max(0, (int) ($data['minimum_stock'] ?? 5)),

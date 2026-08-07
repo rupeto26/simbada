@@ -6,9 +6,12 @@ use App\Models\Category;
 use App\Models\AuditLog;
 use App\Models\Item;
 use App\Models\Location;
+use App\Models\Unit;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\SvgWriter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ItemController extends Controller
@@ -32,7 +35,11 @@ class ItemController extends Controller
             ->when($request->status === 'low', fn ($query) => $query->whereColumn('stock', '<=', 'minimum_stock'))
             ->when($request->flag === 'priority', fn ($query) => $query->where('is_priority', true))
             ->when($request->flag === 'special', fn ($query) => $query->where('is_special_order', true))
-            ->orderBy('name')
+            ->when(
+                $isStockView && $request->sort === 'lowest',
+                fn ($query) => $query->orderBy('stock')->orderByDesc('is_priority')->orderByDesc('is_special_order'),
+                fn ($query) => $query->orderBy('name')
+            )
             ->paginate(10)
             ->withQueryString();
 
@@ -40,6 +47,34 @@ class ItemController extends Controller
             'items' => $items,
             'categories' => Category::where('is_active', true)->orderBy('name')->get(),
             'locations' => Location::where('is_active', true)->orderBy('name')->get(),
+        ]);
+    }
+
+    public function catalog(Request $request)
+    {
+        $perPageOptions = [25, 50, 100];
+        $perPage = in_array($request->integer('per_page'), $perPageOptions, true)
+            ? $request->integer('per_page')
+            : 25;
+
+        return view('items.catalog', [
+            'items' => Item::with('category')
+                ->where('is_active', true)
+                ->when($request->filled('search'), function ($query) use ($request) {
+                    $search = $request->string('search');
+                    $query->where(function ($subQuery) use ($search) {
+                        $subQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('code', 'like', "%{$search}%")
+                            ->orWhere('description', 'like', "%{$search}%");
+                    });
+                })
+                ->when($request->filled('category_id'), fn ($query) => $query->where('category_id', $request->category_id))
+                ->orderBy('name')
+                ->paginate($perPage)
+                ->withQueryString(),
+            'categories' => Category::where('is_active', true)->orderBy('name')->get(),
+            'perPageOptions' => $perPageOptions,
+            'perPage' => $perPage,
         ]);
     }
 
@@ -51,6 +86,7 @@ class ItemController extends Controller
     public function store(Request $request)
     {
         $data = $this->validatedData($request);
+        $data = $this->applyItemImage($data);
         $initialStock = (int) $data['stock'];
         $locationId = $data['location_id'] ?? null;
         $item = Item::create($data);
@@ -117,6 +153,7 @@ class ItemController extends Controller
     {
         $trashedItem = Item::onlyTrashed()->findOrFail($item);
         AuditLog::record('item.force_delete', 'Barang dihapus permanen: '.$trashedItem->name, $trashedItem);
+        $this->deleteItemImage($trashedItem->image_path);
         $trashedItem->forceDelete();
 
         return redirect()->route('items.trash')->with('success', 'Barang berhasil dihapus permanen.');
@@ -133,9 +170,14 @@ class ItemController extends Controller
     public function update(Request $request, Item $item)
     {
         $data = $this->validatedData($request, $item);
+        $oldImagePath = $item->image_path;
+        $data = $this->applyItemImage($data);
         $initialStock = (int) $data['stock'];
         $locationId = $data['location_id'] ?? null;
         $item->update($data);
+        if (array_key_exists('image_path', $data) && $data['image_path'] !== $oldImagePath) {
+            $this->deleteItemImage($oldImagePath);
+        }
         if ($locationId) {
             $item->locationStocks()->updateOrCreate(
                 ['location_id' => $locationId],
@@ -170,8 +212,8 @@ class ItemController extends Controller
             'item_name' => ['nullable', 'required_without:name', 'string', 'max:150'],
             'brand' => ['nullable', 'string', 'max:80'],
             'name' => ['nullable', 'required_without:item_name', 'string', 'max:150'],
-            'unit' => ['required', 'string', 'max:30'],
-            'purchase_unit' => ['required', 'string', 'max:30'],
+            'stock_unit_id' => ['required', 'exists:units,id,is_active,1'],
+            'purchase_unit_id' => ['required', 'exists:units,id,is_active,1'],
             'purchase_unit_conversion' => ['required', 'integer', 'min:1'],
             'stock' => ['required', 'integer', 'min:0'],
             'minimum_stock' => ['required', 'integer', 'min:0'],
@@ -180,6 +222,8 @@ class ItemController extends Controller
             'is_special_order' => ['nullable', 'boolean'],
             'is_active' => ['required', 'boolean'],
             'description' => ['nullable', 'string', 'max:1000'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_image' => ['nullable', 'boolean'],
         ]);
 
         $data['is_special_order'] = (bool) ($data['is_special_order'] ?? false);
@@ -195,6 +239,8 @@ class ItemController extends Controller
 
         $data['name'] = $combinedName;
         unset($data['item_name'], $data['brand']);
+        $data['unit'] = Unit::findOrFail($data['stock_unit_id'])->symbol;
+        $data['purchase_unit'] = Unit::findOrFail($data['purchase_unit_id'])->symbol;
         $category = Category::find($data['category_id']);
         if (! $this->isItemCategory($category)) {
             throw ValidationException::withMessages([
@@ -210,11 +256,49 @@ class ItemController extends Controller
         return $data;
     }
 
+    private function applyItemImage(array $data): array
+    {
+        $image = $data['image'] ?? null;
+        $removeImage = (bool) ($data['remove_image'] ?? false);
+        unset($data['image'], $data['remove_image']);
+
+        if (! $image && ! $removeImage) {
+            return $data;
+        }
+
+        if ($image) {
+            $directory = public_path('uploads/items');
+            File::ensureDirectoryExists($directory);
+            $filename = Str::uuid().'.'.strtolower($image->extension());
+            $image->move($directory, $filename);
+            $data['image_path'] = 'uploads/items/'.$filename;
+        } else {
+            $data['image_path'] = null;
+        }
+
+        return $data;
+    }
+
+    private function deleteItemImage(?string $path): void
+    {
+        if (blank($path)) {
+            return;
+        }
+
+        $uploadsRoot = realpath(public_path('uploads/items'));
+        $imagePath = realpath(public_path($path));
+
+        if ($uploadsRoot && $imagePath && str_starts_with($imagePath, $uploadsRoot.DIRECTORY_SEPARATOR)) {
+            File::delete($imagePath);
+        }
+    }
+
     private function formOptions(): array
     {
         return [
             'categories' => Category::where('is_active', true)->with('children')->orderBy('code')->orderBy('name')->get(),
             'locations' => Location::where('is_active', true)->orderBy('name')->get(),
+            'units' => Unit::where('is_active', true)->orderBy('name')->get(),
         ];
     }
 

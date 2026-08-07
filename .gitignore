@@ -33,6 +33,7 @@
 !/storage/logs/.gitignore
 /storage/pail
 /public/storage
+/public/uploads/items/*
 /public/hot
 
 # Frontend dependencies (compiled public/build may be committed for cPanel)

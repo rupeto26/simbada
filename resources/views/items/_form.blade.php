@@ -49,12 +49,22 @@
 </div>
 <div class="row">
     <div>
-        <label for="unit">Satuan Stok & Barang Keluar</label>
-        <input id="unit" name="unit" value="{{ old('unit', $item->unit ?? 'pcs') }}" required>
+        <label for="stock_unit_id">Satuan Stok & Barang Keluar</label>
+        <select id="stock_unit_id" name="stock_unit_id" required>
+            <option value="">Pilih satuan</option>
+            @foreach ($units as $unit)
+                <option value="{{ $unit->id }}" @selected(old('stock_unit_id', $item->stock_unit_id ?? '') == $unit->id)>{{ $unit->name }} ({{ $unit->symbol }})</option>
+            @endforeach
+        </select>
     </div>
     <div>
-        <label for="purchase_unit">Satuan Pembelian</label>
-        <input id="purchase_unit" name="purchase_unit" value="{{ old('purchase_unit', $item->purchase_unit ?? ($item->unit ?? 'pcs')) }}" placeholder="pcs, pack, lusin, dus" required>
+        <label for="purchase_unit_id">Satuan Pembelian</label>
+        <select id="purchase_unit_id" name="purchase_unit_id" required>
+            <option value="">Pilih satuan</option>
+            @foreach ($units as $unit)
+                <option value="{{ $unit->id }}" @selected(old('purchase_unit_id', $item->purchase_unit_id ?? $item->stock_unit_id ?? '') == $unit->id)>{{ $unit->name }} ({{ $unit->symbol }})</option>
+            @endforeach
+        </select>
     </div>
     <div>
         <label for="purchase_unit_conversion">Isi per Satuan Pembelian</label>
@@ -100,6 +110,22 @@
 </div>
 <label for="description">Keterangan</label>
 <textarea id="description" name="description">{{ old('description', $item->description ?? '') }}</textarea>
+<div class="item-image-field">
+    <div>
+        <label for="image">Foto Barang</label>
+        <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp">
+        <p class="muted" style="margin: 6px 0 0;">JPG, PNG, atau WebP. Maksimal 2 MB. Gunakan foto dengan latar sederhana agar barang mudah dikenali.</p>
+        @if (isset($item) && $item->image_path)
+            <label class="item-image-remove">
+                <input name="remove_image" type="checkbox" value="1">
+                Hapus foto saat ini
+            </label>
+        @endif
+    </div>
+    @if (isset($item) && $item->image_url)
+        <img class="item-image-preview" src="{{ $item->image_url }}" alt="Foto {{ $item->name }}">
+    @endif
+</div>
 <div class="actions" style="margin-top: 16px;">
     <button class="button" type="submit">Simpan</button>
     <a class="button secondary" href="{{ route('items.index') }}">Batal</a>
