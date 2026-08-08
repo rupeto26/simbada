@@ -11,13 +11,13 @@ class LocationController extends Controller
     {
         return view('locations.index', [
             'locations' => Location::withCount('items')
+                ->when($request->input('visibility', 'active') !== 'all', fn ($query) => $query->where('is_active', $request->input('visibility', 'active') !== 'inactive'))
                 ->when($request->filled('search'), function ($query) use ($request) {
                     $search = $request->string('search');
                     $query->where(fn ($subQuery) => $subQuery
                         ->where('name', 'like', "%{$search}%")
                         ->orWhere('description', 'like', "%{$search}%"));
                 })
-                ->when($request->filled('active'), fn ($query) => $query->where('is_active', $request->boolean('active')))
                 ->orderBy('is_active', 'desc')
                 ->orderBy('name')
                 ->paginate(10)

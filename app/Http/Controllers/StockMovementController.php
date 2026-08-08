@@ -123,6 +123,12 @@ class StockMovementController extends Controller
             }
 
             $stockBefore = $itemStock->stock;
+            if ($data['type'] === 'out' && $convertedQuantity > $stockBefore) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'Stok di lokasi yang dipilih tidak mencukupi.',
+                ]);
+            }
+
             $needsApproval = $data['type'] === 'out'
                 && $item->needsApprovalForOut($convertedQuantity, request()->user()->isAdmin());
             $stockAfter = match (true) {

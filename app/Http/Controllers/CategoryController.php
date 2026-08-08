@@ -14,6 +14,7 @@ class CategoryController extends Controller
         return view('categories.index', [
             'categories' => Category::with(['parent'])
                 ->withCount('items')
+                ->when($request->input('visibility', 'active') !== 'all', fn ($query) => $query->where('is_active', $request->input('visibility', 'active') !== 'inactive'))
                 ->when($request->filled('search'), function ($query) use ($request) {
                     $search = $request->string('search');
                     $query->where(fn ($subQuery) => $subQuery
@@ -22,13 +23,12 @@ class CategoryController extends Controller
                         ->orWhere('description', 'like', "%{$search}%"));
                 })
                 ->when($request->filled('parent_id'), fn ($query) => $query->where('parent_id', $request->integer('parent_id')))
-                ->when($request->filled('active'), fn ($query) => $query->where('is_active', $request->boolean('active')))
                 ->orderBy('is_active', 'desc')
                 ->orderBy('code')
                 ->orderBy('name')
                 ->paginate(10)
                 ->withQueryString(),
-            'parentCategories' => Category::orderBy('code')->orderBy('name')->get(),
+            'parentCategories' => Category::where('is_active', true)->orderBy('code')->orderBy('name')->get(),
         ]);
     }
 

@@ -23,14 +23,14 @@
                             @endforeach
                         </select>
                     </div>
-                    <div>
-                        <label for="active">Status</label>
-                        <select id="active" name="active">
-                            <option value="">Semua status</option>
-                            <option value="1" @selected(request('active') === '1')>Aktif</option>
-                            <option value="0" @selected(request('active') === '0')>Nonaktif</option>
-                        </select>
-                    </div>
+                </div>
+                <div class="filter-visibility">
+                    <label for="visibility">Status Data</label>
+                    <select id="visibility" name="visibility">
+                        <option value="active" @selected(request('visibility', 'active') === 'active')>Aktif</option>
+                        <option value="inactive" @selected(request('visibility') === 'inactive')>Nonaktif</option>
+                        <option value="all" @selected(request('visibility') === 'all')>Semua</option>
+                    </select>
                 </div>
                 <div class="actions" style="margin-top: 14px;">
                     <button class="button" type="submit">Terapkan Filter</button>

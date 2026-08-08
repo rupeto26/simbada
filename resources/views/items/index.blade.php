@@ -45,13 +45,10 @@
                         </select>
                     </div>
                     <div>
-                        <label for="status">Status</label>
+                        <label for="status">Kondisi Stok</label>
                         <select id="status" name="status">
-                            <option value="">Semua status</option>
+                            <option value="">Semua kondisi</option>
                             <option value="low" @selected(request('status') === 'low')>Stok rendah</option>
-                            @unless ($isStockView)
-                                <option value="inactive" @selected(request('status') === 'inactive')>Nonaktif</option>
-                            @endunless
                         </select>
                     </div>
                     <div>
@@ -63,6 +60,16 @@
                         </select>
                     </div>
                 </div>
+                @unless ($isStockView)
+                    <div class="filter-visibility">
+                        <label for="visibility">Status Data</label>
+                        <select id="visibility" name="visibility">
+                            <option value="active" @selected(request('visibility', 'active') === 'active')>Aktif</option>
+                            <option value="inactive" @selected(request('visibility') === 'inactive')>Nonaktif</option>
+                            <option value="all" @selected(request('visibility') === 'all')>Semua</option>
+                        </select>
+                    </div>
+                @endunless
                 <div class="actions" style="margin-top: 14px;">
                     <button class="button" type="submit">Terapkan Filter</button>
                     <a class="button secondary" href="{{ $isStockView ? route('stock.index', request('sort') ? ['sort' => request('sort')] : []) : route('items.index') }}">Reset</a>

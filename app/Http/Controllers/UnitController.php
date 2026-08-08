@@ -14,6 +14,7 @@ class UnitController extends Controller
     {
         return view('units.index', [
             'units' => Unit::withCount(['stockItems', 'purchaseItems'])
+                ->when($request->input('visibility', 'active') !== 'all', fn ($query) => $query->where('is_active', $request->input('visibility', 'active') !== 'inactive'))
                 ->when($request->filled('search'), fn ($query) => $query->where(fn ($subQuery) => $subQuery
                     ->where('name', 'like', "%{$request->search}%")
                     ->orWhere('symbol', 'like', "%{$request->search}%")))

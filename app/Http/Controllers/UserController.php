@@ -13,6 +13,7 @@ class UserController extends Controller
     {
         return view('users.index', [
             'users' => User::query()
+                ->when($request->input('visibility', 'active') !== 'all', fn ($query) => $query->where('is_active', $request->input('visibility', 'active') !== 'inactive'))
                 ->when($request->filled('search'), function ($query) use ($request) {
                     $search = $request->string('search');
                     $query->where(fn ($subQuery) => $subQuery
@@ -21,7 +22,6 @@ class UserController extends Controller
                 })
                 ->when($request->filled('role'), fn ($query) => $query->where('role', $request->input('role')))
                 ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))
-                ->when($request->filled('active'), fn ($query) => $query->where('is_active', $request->boolean('active')))
                 ->orderBy('is_active', 'desc')
                 ->orderByRaw("case when status = 'pending' then 0 else 1 end")
                 ->orderBy('name')

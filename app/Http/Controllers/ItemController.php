@@ -19,10 +19,13 @@ class ItemController extends Controller
     public function index(Request $request)
     {
         $isStockView = $request->routeIs('stock.*');
+        $visibility = in_array($request->input('visibility'), ['active', 'inactive', 'all'], true)
+            ? $request->input('visibility')
+            : 'active';
 
         $items = Item::with(['category', 'location'])
-            ->when($isStockView || $request->status !== 'inactive', fn ($query) => $query->where('is_active', true))
-            ->when(! $isStockView && $request->status === 'inactive', fn ($query) => $query->where('is_active', false))
+            ->when($isStockView || $visibility === 'active', fn ($query) => $query->where('is_active', true))
+            ->when(! $isStockView && $visibility === 'inactive', fn ($query) => $query->where('is_active', false))
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->string('search');
                 $query->where(function ($subQuery) use ($search) {
