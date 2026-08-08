@@ -39,7 +39,7 @@
             <div class="card metric"><p class="muted">Barang Stok Rendah</p><h3>{{ $lowStockItems->count() }}</h3></div>
             <div class="card metric"><p class="muted">Barang Prioritas</p><h3>{{ $priorityItemCount }}</h3></div>
             @if ($user->isAdmin())
-                <div class="card metric"><p class="muted">Transaksi Pending</p><h3>{{ $pendingMovementCount }}</h3></div>
+                <div class="card metric"><p class="muted">Transaksi Menunggu</p><h3>{{ $pendingMovementCount }}</h3></div>
             @endif
         @endif
     </div>
@@ -241,11 +241,11 @@
 
     <h2>{{ $user->isPengguna() ? 'Aktivitas Saya' : 'Transaksi Terbaru' }}</h2>
     <div class="table-wrap">
-        <table>
+        <table class="readable-table dashboard-history-table">
             <thead><tr><th>Tanggal</th><th>Barang</th><th>Tipe</th><th>Status</th><th>Jumlah</th><th>Stok Akhir</th><th>User</th></tr></thead>
             <tbody>
                 @forelse ($recentMovements as $movement)
-                    <tr><td>{{ $movement->movement_date->format('d M Y') }}</td><td>{{ $movement->item?->name ?? '-' }}</td><td><span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}</span></td><td><span class="badge {{ $movement->status }}">{{ ucfirst($movement->status) }}</span></td><td>{{ $movement->quantity }}</td><td>{{ $movement->stock_after }}</td><td>{{ $movement->user?->name ?? '-' }}</td></tr>
+                    <tr><td>{{ $movement->movement_date->format('d M Y') }}</td><td>{{ $movement->item?->name ?? '-' }}</td><td><span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}</span></td><td><span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span></td><td>{{ $movement->quantity }}</td><td>{{ $movement->stock_after }}</td><td>{{ $movement->user?->name ?? '-' }}</td></tr>
                 @empty
                     <tr><td colspan="7"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16v10H4V7Zm4-3h8l4 3H4l4-3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><strong>Belum ada aktivitas</strong><p>Transaksi barang akan muncul di sini.</p></div></td></tr>
                 @endforelse

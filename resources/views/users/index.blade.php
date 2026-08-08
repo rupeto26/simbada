@@ -29,7 +29,7 @@
                         <label for="status">Status Persetujuan</label>
                         <select id="status" name="status">
                             <option value="">Semua status</option>
-                            <option value="pending" @selected(request('status') === 'pending')>Pending</option>
+                            <option value="pending" @selected(request('status') === 'pending')>Menunggu</option>
                             <option value="approved" @selected(request('status') === 'approved')>Disetujui</option>
                             <option value="rejected" @selected(request('status') === 'rejected')>Ditolak</option>
                         </select>
@@ -59,7 +59,7 @@
                         <td>{{ $user->name }}</td>
                         <td>{{ $user->email }}</td>
                         <td><span class="badge role">{{ $roles[$user->role] ?? $user->role }}</span></td>
-                        <td><span class="badge {{ $user->status }}">{{ ucfirst($user->status) }}</span></td>
+                        <td><span class="badge {{ $user->status }}"><x-status-text :status="$user->status" /></span></td>
                         <td><span class="badge {{ $user->is_active ? 'ok' : 'rejected' }}">{{ $user->is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
                         <td>{{ $user->created_at->format('d M Y') }}</td>
                         <td class="actions">

@@ -19,7 +19,7 @@
                 <label for="status">Status</label>
                 <select id="status" name="status">
                     <option value="">Semua status</option>
-                    <option value="pending" @selected(request('status') === 'pending')>Pending</option>
+                    <option value="pending" @selected(request('status') === 'pending')>Menunggu</option>
                     <option value="approved" @selected(request('status') === 'approved')>Disetujui</option>
                     <option value="rejected" @selected(request('status') === 'rejected')>Ditolak</option>
                     <option value="fulfilled" @selected(request('status') === 'fulfilled')>Terpenuhi</option>
@@ -45,8 +45,8 @@
                         </td>
                         <td>{{ $itemRequest->quantity }} {{ $itemRequest->unit }}</td>
                         <td>{{ $itemRequest->user?->name ?? '-' }}</td>
-                        <td><span class="badge {{ $itemRequest->status }}">{{ ucfirst($itemRequest->status) }}</span></td>
-                        <td><x-icon-action :href="route('item-requests.show', $itemRequest)" label="Detail request" icon="detail" /></td>
+                        <td><span class="badge {{ $itemRequest->status }}"><x-status-text :status="$itemRequest->status" /></span></td>
+                        <td class="actions"><x-icon-action :href="route('item-requests.show', $itemRequest)" label="Detail request" icon="detail" /></td>
                     </tr>
                 @empty
                     <tr><td colspan="6"><div class="empty-state"><strong>Belum ada request</strong><p>Request barang baru akan muncul di sini.</p></div></td></tr>

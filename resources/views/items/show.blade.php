@@ -41,7 +41,7 @@
     </div>
     <h2>Stok Per Lokasi</h2>
     <div class="table-wrap">
-        <table class="action-table">
+        <table class="action-table item-location-table">
             <thead><tr><th>Lokasi/Unit Kerja</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead>
             <tbody>
                 @forelse ($item->locationStocks as $locationStock)
@@ -63,11 +63,11 @@
     <p>{{ $item->description }}</p>
     <h2>Riwayat Keluar Masuk</h2>
     <div class="table-wrap">
-        <table>
+        <table class="readable-table item-history-table">
             <thead><tr><th>Tanggal</th><th>Lokasi</th><th>Tipe</th><th>Status</th><th>Jumlah</th><th>Sebelum</th><th>Sesudah</th><th>User</th><th>Referensi</th></tr></thead>
             <tbody>
                 @forelse ($item->stockMovements as $movement)
-                    <tr><td>{{ $movement->movement_date->format('d M Y') }}</td><td>{{ $movement->location?->name ?? '-' }}</td><td><span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}</span></td><td><span class="badge {{ $movement->status }}">{{ ucfirst($movement->status) }}</span></td><td>{{ $movement->quantity }}</td><td>{{ $movement->stock_before }}</td><td>{{ $movement->stock_after }}</td><td>{{ $movement->user?->name ?? '-' }}</td><td>{{ $movement->reference }}</td></tr>
+                    <tr><td>{{ $movement->movement_date->format('d M Y') }}</td><td>{{ $movement->location?->name ?? '-' }}</td><td><span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}</span></td><td><span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span></td><td>{{ $movement->quantity }}</td><td>{{ $movement->stock_before }}</td><td>{{ $movement->stock_after }}</td><td>{{ $movement->user?->name ?? '-' }}</td><td>{{ $movement->reference }}</td></tr>
                 @empty
                     <tr><td colspan="9" class="muted">Belum ada transaksi untuk barang ini.</td></tr>
                 @endforelse

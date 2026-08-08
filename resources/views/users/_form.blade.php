@@ -20,9 +20,9 @@
     <div>
         <label for="status">Status</label>
         <select id="status" name="status" required>
-            <option value="pending" @selected(old('status', $user->status ?? 'approved') === 'pending')>Pending</option>
-            <option value="approved" @selected(old('status', $user->status ?? 'approved') === 'approved')>Approved</option>
-            <option value="rejected" @selected(old('status', $user->status ?? 'approved') === 'rejected')>Rejected</option>
+            <option value="pending" @selected(old('status', $user->status ?? 'approved') === 'pending')>Menunggu</option>
+            <option value="approved" @selected(old('status', $user->status ?? 'approved') === 'approved')>Disetujui</option>
+            <option value="rejected" @selected(old('status', $user->status ?? 'approved') === 'rejected')>Ditolak</option>
         </select>
     </div>
     <div>

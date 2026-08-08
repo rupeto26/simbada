@@ -55,7 +55,7 @@
         </details>
     </form>
     <div class="table-wrap">
-        <table>
+        <table class="readable-table audit-table">
             <thead><tr><th>Waktu</th><th>User</th><th>Aksi</th><th>Deskripsi</th><th>IP</th></tr></thead>
             <tbody>
                 @forelse ($logs as $log)

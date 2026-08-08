@@ -55,9 +55,9 @@
                         <label for="status">Status</label>
                         <select id="status" name="status">
                             <option value="">Semua status</option>
-                            <option value="pending" @selected(request('status') === 'pending')>Pending</option>
-                            <option value="approved" @selected(request('status') === 'approved')>Approved</option>
-                            <option value="rejected" @selected(request('status') === 'rejected')>Rejected</option>
+                            <option value="pending" @selected(request('status') === 'pending')>Menunggu</option>
+                            <option value="approved" @selected(request('status') === 'approved')>Disetujui</option>
+                            <option value="rejected" @selected(request('status') === 'rejected')>Ditolak</option>
                         </select>
                     </div>
                     @if (auth()->user()->canVerifyStockActivity())
@@ -96,7 +96,7 @@
                         <td class="truncate-cell" title="{{ $movement->item->name }}">{{ $movement->item->name }}</td>
                         <td><span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}</span></td>
                         <td class="movement-status">
-                            <span class="badge {{ $movement->status }}">{{ ucfirst($movement->status) }}</span>
+                            <span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span>
                             <span class="badge {{ $movement->isVerified() ? 'ok' : 'pending' }}">{{ $movement->isVerified() ? 'Terverifikasi' : 'Belum verifikasi' }}</span>
                         </td>
                         <td>
@@ -111,11 +111,11 @@
                             @if (auth()->user()->isAdmin() && $movement->isPending())
                                 <form action="{{ route('movements.approve', $movement) }}" method="post" class="logout-form">
                                     @csrf
-                                    <button class="button" type="submit">Approve</button>
+                                    <x-icon-action label="Setujui transaksi" icon="approve" variant="incoming" type="submit" onclick="return confirm('Setujui transaksi ini?')" />
                                 </form>
                                 <form action="{{ route('movements.reject', $movement) }}" method="post" class="logout-form">
                                     @csrf
-                                    <button class="button danger" type="submit">Reject</button>
+                                    <x-icon-action label="Tolak transaksi" icon="reject" variant="danger" type="submit" onclick="return confirm('Tolak transaksi ini?')" />
                                 </form>
                             @endif
                         </td>

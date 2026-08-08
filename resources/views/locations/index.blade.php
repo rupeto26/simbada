@@ -31,7 +31,7 @@
         </details>
     </form>
     <div class="table-wrap">
-        <table class="action-table">
+        <table class="action-table locations-table">
             <thead><tr><th>Nama</th><th>Deskripsi</th><th>Jumlah Barang</th><th>Status</th><th>Aksi</th></tr></thead>
             <tbody>
                 @forelse ($locations as $location)

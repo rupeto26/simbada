@@ -29,7 +29,7 @@
 
         <div class="receipt-statuses">
             <span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Barang Masuk' : 'Barang Keluar' }}</span>
-            <span class="badge {{ $movement->status }}">{{ ucfirst($movement->status) }}</span>
+            <span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span>
             <span class="badge {{ $movement->isVerified() ? 'ok' : 'pending' }}">{{ $movement->isVerified() ? 'Terverifikasi' : 'Belum diverifikasi' }}</span>
         </div>
 
@@ -77,7 +77,7 @@
         <div class="boarding-info">
             <div><small>NO. TRANSAKSI</small><strong>#{{ $movement->transactionNumber() }}</strong></div>
             <div><small>WAKTU TRANSAKSI</small><strong>{{ $movement->movement_date->format('d/m/Y') }} {{ $movement->created_at->timezone('Asia/Jakarta')->format('H:i:s') }}</strong></div>
-            <div><small>STATUS</small><strong>{{ strtoupper($movement->status) }}</strong></div>
+            <div><small>STATUS</small><strong>{{ strtoupper(match ($movement->status) { 'approved' => 'Disetujui', 'rejected' => 'Ditolak', 'pending' => 'Menunggu', default => $movement->status }) }}</strong></div>
             <div><small>VALIDASI</small><strong>{{ $movement->isVerified() ? 'VALID' : 'BELUM' }}</strong></div>
         </div>
         <section class="boarding-item">

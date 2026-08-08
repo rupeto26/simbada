@@ -10,7 +10,7 @@
     </div>
 
     <div class="grid">
-        <div class="card"><p class="muted">Status</p><h3><span class="badge {{ $itemRequest->status }}">{{ ucfirst($itemRequest->status) }}</span></h3></div>
+        <div class="card"><p class="muted">Status</p><h3><span class="badge {{ $itemRequest->status }}"><x-status-text :status="$itemRequest->status" /></span></h3></div>
         <div class="card"><p class="muted">Jumlah</p><h3>{{ $itemRequest->quantity }} {{ $itemRequest->unit }}</h3></div>
         <div class="card"><p class="muted">Pemohon</p><h3>{{ $itemRequest->user?->name ?? '-' }}</h3></div>
         <div class="card"><p class="muted">Tanggal Dibutuhkan</p><h3>{{ $itemRequest->needed_date?->format('d M Y') ?? '-' }}</h3></div>
