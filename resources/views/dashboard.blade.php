@@ -26,20 +26,20 @@
 
     <div class="grid dashboard-metrics">
         @if ($user->isPengguna())
-            <div class="card metric"><p class="muted">Barang Tersedia</p><h3>{{ $totalItems }}</h3></div>
-            <div class="card metric"><p class="muted">Penggunaan Saya</p><h3>{{ $myUsageCount }}</h3></div>
-            <div class="card metric"><p class="muted">Transaksi Terakhir</p><h3>{{ $recentMovements->count() }}</h3></div>
+            <a class="card metric metric-link" href="{{ route('catalog.index') }}"><p class="muted">Barang Tersedia</p><h3>{{ $totalItems }}</h3><span>Lihat detail →</span></a>
+            <a class="card metric metric-link" href="{{ route('movements.index', ['type' => 'out']) }}"><p class="muted">Penggunaan Saya</p><h3>{{ $myUsageCount }}</h3><span>Lihat detail →</span></a>
+            <a class="card metric metric-link" href="{{ route('movements.index') }}"><p class="muted">Transaksi Terakhir</p><h3>{{ $recentMovements->count() }}</h3><span>Lihat detail →</span></a>
         @elseif ($user->isVerifikator())
-            <div class="card metric"><p class="muted">Bukti Belum Verifikasi</p><h3>{{ $unverifiedMovementCount }}</h3></div>
-            <div class="card metric"><p class="muted">Transaksi Terakhir</p><h3>{{ $recentMovements->count() }}</h3></div>
-            <div class="card metric"><p class="muted">Akses Utama</p><h3>QR</h3></div>
+            <a class="card metric metric-link" href="{{ route('movements.index', ['verified' => 'no']) }}"><p class="muted">Bukti Belum Verifikasi</p><h3>{{ $unverifiedMovementCount }}</h3><span>Lihat detail →</span></a>
+            <a class="card metric metric-link" href="{{ route('movements.index') }}"><p class="muted">Transaksi Terakhir</p><h3>{{ $recentMovements->count() }}</h3><span>Lihat detail →</span></a>
+            <a class="card metric metric-link" href="{{ route('verify.scan') }}"><p class="muted">Akses Utama</p><h3>QR</h3><span>Buka scanner →</span></a>
         @else
-            <div class="card metric"><p class="muted">Jenis Barang Aktif</p><h3>{{ $totalItems }}</h3></div>
-            <div class="card metric"><p class="muted">Total Stok</p><h3>{{ $totalStock }}</h3></div>
-            <div class="card metric"><p class="muted">Barang Stok Rendah</p><h3>{{ $lowStockItems->count() }}</h3></div>
-            <div class="card metric"><p class="muted">Barang Prioritas</p><h3>{{ $priorityItemCount }}</h3></div>
+            <a class="card metric metric-link" href="{{ route($user->isAdmin() ? 'items.index' : 'stock.index') }}"><p class="muted">Jenis Barang Aktif</p><h3>{{ $totalItems }}</h3><span>Lihat detail →</span></a>
+            <a class="card metric metric-link" href="{{ route('reports.show', 'stock') }}"><p class="muted">Total Stok</p><h3>{{ $totalStock }}</h3><span>Lihat detail →</span></a>
+            <a class="card metric metric-link" href="{{ route($user->isAdmin() ? 'items.index' : 'stock.index', ['status' => 'low']) }}"><p class="muted">Barang Stok Rendah</p><h3>{{ $lowStockItems->count() }}</h3><span>Lihat detail →</span></a>
+            <a class="card metric metric-link" href="{{ route($user->isAdmin() ? 'items.index' : 'stock.index', ['flag' => 'priority']) }}"><p class="muted">Barang Prioritas</p><h3>{{ $priorityItemCount }}</h3><span>Lihat detail →</span></a>
             @if ($user->isAdmin())
-                <div class="card metric"><p class="muted">Transaksi Menunggu</p><h3>{{ $pendingMovementCount }}</h3></div>
+                <a class="card metric metric-link" href="{{ route('movements.index', ['status' => 'pending']) }}"><p class="muted">Transaksi Menunggu</p><h3>{{ $pendingMovementCount }}</h3><span>Lihat detail →</span></a>
             @endif
         @endif
     </div>
@@ -57,7 +57,7 @@
                     </select>
                 </div>
                 <div>
-                    <label for="type">Tipe Transaksi</label>
+                    <label for="type">Tipe Transaksi <small class="muted">(grafik)</small></label>
                     <select id="type" name="type">
                         <option value="">Masuk dan keluar</option>
                         <option value="out" @selected($selectedType === 'out')>Barang keluar</option>
@@ -74,7 +74,7 @@
                     </select>
                 </div>
                 <div>
-                    <label for="period">Periode Tren</label>
+                    <label for="period">Periode Tren <small class="muted">(grafik)</small></label>
                     <select id="period" name="period">
                         <option value="weekly" @selected($selectedPeriod === 'weekly')>7 hari</option>
                         <option value="monthly" @selected($selectedPeriod === 'monthly')>30 hari</option>
@@ -83,9 +83,9 @@
                     </select>
                 </div>
                 <div>
-                    <label for="analysis">Mode Analisis</label>
+                    <label for="analysis">Urutkan Top Barang Berdasarkan</label>
                     <select id="analysis" name="analysis">
-                        <option value="quantity" @selected($selectedAnalysis === 'quantity')>Total Qty</option>
+                        <option value="quantity" @selected($selectedAnalysis === 'quantity')>Jumlah Barang</option>
                         <option value="frequency" @selected($selectedAnalysis === 'frequency')>Frekuensi</option>
                     </select>
                 </div>
@@ -104,8 +104,13 @@
                     <p class="muted">Gunakan filter untuk membaca pola berdasarkan kategori dan tipe transaksi.</p>
                 </div>
                 <div class="actions">
-                    <span class="badge in">Masuk</span>
-                    <span class="badge out">Keluar</span>
+                    <a class="button secondary compact" href="{{ route('reports.show', array_merge(['report' => 'trend'], $trendReportQuery)) }}">Detail</a>
+                    @if (! $selectedType || $selectedType === 'in')
+                        <span class="badge in">Masuk</span>
+                    @endif
+                    @if (! $selectedType || $selectedType === 'out')
+                        <span class="badge out">Keluar</span>
+                    @endif
                 </div>
             </div>
             @php
@@ -134,15 +139,13 @@
                 <div class="card-head">
                     <div>
                         <h3>{{ $selectedAnalysis === 'frequency' ? 'Barang Paling Sering Digunakan' : 'Barang Paling Banyak Digunakan' }}</h3>
-                        <p class="muted">Diurutkan berdasarkan {{ $selectedAnalysis === 'frequency' ? 'frekuensi transaksi' : 'total qty keluar' }}.</p>
+                        <p class="muted">Diurutkan berdasarkan {{ $selectedAnalysis === 'frequency' ? 'frekuensi transaksi' : 'jumlah barang keluar' }}.</p>
                     </div>
-                    @if ($user->isAdmin())
-                        <a class="button secondary compact" href="{{ route('reports.top-items-out.excel') }}">Excel</a>
-                    @endif
+                    <a class="button secondary compact" href="{{ route('reports.show', ['report' => 'top-items-out', 'analysis' => $selectedAnalysis]) }}">Detail</a>
                 </div>
                 <div class="dashboard-table-scroll">
                     <table class="compact-table">
-                        <thead><tr><th>Barang</th><th>Total Qty</th><th>Frekuensi</th></tr></thead>
+                        <thead><tr><th>Barang</th><th><a class="sortable-heading {{ $selectedAnalysis === 'quantity' ? 'active' : '' }}" href="{{ route('dashboard', array_merge(request()->query(), ['analysis' => 'quantity'])) }}">Jumlah @if ($selectedAnalysis === 'quantity')<span aria-hidden="true">↓</span>@endif</a></th><th><a class="sortable-heading {{ $selectedAnalysis === 'frequency' ? 'active' : '' }}" href="{{ route('dashboard', array_merge(request()->query(), ['analysis' => 'frequency'])) }}">Frekuensi @if ($selectedAnalysis === 'frequency')<span aria-hidden="true">↓</span>@endif</a></th></tr></thead>
                         <tbody>
                             @forelse ($topUsedItems as $row)
                                 <tr>
@@ -161,14 +164,14 @@
             <section class="card">
                 <div class="card-head">
                     <div>
-                        <h3>Barang Masuk Terbesar</h3>
-                        <p class="muted">Diurutkan berdasarkan {{ $selectedAnalysis === 'frequency' ? 'frekuensi transaksi' : 'total qty masuk' }}.</p>
+                        <h3>{{ $selectedAnalysis === 'frequency' ? 'Barang Paling Sering Masuk' : 'Barang Masuk Terbesar' }}</h3>
+                        <p class="muted">Diurutkan berdasarkan {{ $selectedAnalysis === 'frequency' ? 'frekuensi transaksi' : 'jumlah barang masuk' }}.</p>
                     </div>
-                    <a class="button secondary compact" href="{{ route('reports.top-items-in.excel') }}">Excel</a>
+                    <a class="button secondary compact" href="{{ route('reports.show', ['report' => 'top-items-in', 'analysis' => $selectedAnalysis]) }}">Detail</a>
                 </div>
                 <div class="dashboard-table-scroll">
                 <table class="compact-table">
-                    <thead><tr><th>Barang</th><th>Total Qty</th><th>Frekuensi</th></tr></thead>
+                    <thead><tr><th>Barang</th><th><a class="sortable-heading {{ $selectedAnalysis === 'quantity' ? 'active' : '' }}" href="{{ route('dashboard', array_merge(request()->query(), ['analysis' => 'quantity'])) }}">Jumlah @if ($selectedAnalysis === 'quantity')<span aria-hidden="true">↓</span>@endif</a></th><th><a class="sortable-heading {{ $selectedAnalysis === 'frequency' ? 'active' : '' }}" href="{{ route('dashboard', array_merge(request()->query(), ['analysis' => 'frequency'])) }}">Frekuensi @if ($selectedAnalysis === 'frequency')<span aria-hidden="true">↓</span>@endif</a></th></tr></thead>
                     <tbody>
                         @forelse ($topIncomingItems as $row)
                             <tr>
@@ -190,7 +193,10 @@
                         <h3>Barang Dengan Stok Paling Sedikit</h3>
                         <p class="muted">Membantu menentukan prioritas restok.</p>
                     </div>
-                    <a class="button secondary compact" href="{{ route($user->isAdmin() ? 'items.index' : 'stock.index', ['status' => 'low']) }}">Tambah Stok</a>
+                    <div class="actions">
+                        <a class="button secondary compact" href="{{ route('reports.show', 'low-stock') }}">Detail</a>
+                        <a class="button secondary compact" href="{{ route($user->isAdmin() ? 'items.index' : 'stock.index', ['status' => 'low']) }}">Tambah Stok</a>
+                    </div>
                 </div>
                 <div class="dashboard-table-scroll">
                 <table class="compact-table">
@@ -204,7 +210,7 @@
                                     @if ($item->is_priority)<span class="badge pending">Prioritas</span>@endif
                                 </td>
                                 <td><span class="badge {{ $item->is_low_stock ? 'low' : 'ok' }}">{{ $item->stock }} {{ $item->unit }}</span></td>
-                                <td>{{ $item->minimum_stock }}</td>
+                                <td>{{ $item->minimum_stock }} {{ $item->unit }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="3" class="muted">Belum ada data stok.</td></tr>
@@ -239,7 +245,14 @@
         </div>
     @endif
 
-    <h2>{{ $user->isPengguna() ? 'Aktivitas Saya' : 'Transaksi Terbaru' }}</h2>
+    <div class="page-head">
+        <h2>{{ $user->isPengguna() ? 'Aktivitas Saya' : 'Transaksi Terbaru' }}</h2>
+        @if ($user->isAdmin() || $user->isPengelola())
+            <a class="button secondary compact" href="{{ route('reports.show', 'movements') }}">Detail</a>
+        @else
+            <a class="button secondary compact" href="{{ route('movements.index') }}">Detail</a>
+        @endif
+    </div>
     <div class="table-wrap">
         <table class="readable-table dashboard-history-table">
             <thead><tr><th>Tanggal</th><th>Barang</th><th>Tipe</th><th>Status</th><th>Jumlah</th><th>Stok Akhir</th><th>User</th></tr></thead>

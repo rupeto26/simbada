@@ -58,6 +58,25 @@
             @endif
         </section>
 
+        @if (auth()->user()->isAdmin() && $movement->isPending())
+            <section class="receipt-review no-print" aria-labelledby="transaction-review-title">
+                <div>
+                    <h4 id="transaction-review-title">Keputusan Persetujuan</h4>
+                    <p>Pastikan seluruh detail transaksi di atas sudah sesuai sebelum memutuskan.</p>
+                </div>
+                <form action="{{ route('movements.approve', $movement) }}" method="post" onsubmit="return confirm('Setujui transaksi ini? Stok akan diperbarui.')">
+                    @csrf
+                    <button class="button" type="submit">Setujui Transaksi</button>
+                </form>
+                <form action="{{ route('movements.reject', $movement) }}" method="post" class="receipt-reject-form" onsubmit="return confirm('Tolak transaksi ini? Keputusan tidak dapat diubah kembali.')">
+                    @csrf
+                    <label for="rejection-reason">Alasan Penolakan</label>
+                    <textarea id="rejection-reason" name="rejection_reason" rows="2" maxlength="500" required placeholder="Jelaskan alasan transaksi ditolak...">{{ old('rejection_reason') }}</textarea>
+                    <button class="button danger" type="submit">Tolak Transaksi</button>
+                </form>
+            </section>
+        @endif
+
         <aside class="receipt-verification">
             <div>{!! $qrSvg !!}</div>
             <div><strong>QR Verifikasi</strong><p>Perlihatkan bukti ini kepada verifikator atau pindai QR untuk memeriksa keaslian dan status transaksi.</p></div>

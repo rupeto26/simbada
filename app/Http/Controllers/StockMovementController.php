@@ -185,9 +185,15 @@ class StockMovementController extends Controller
         }
 
         DB::transaction(function () use ($movement) {
-            $item = Item::whereKey($movement->item_id)->lockForUpdate()->firstOrFail();
-            $locationId = $movement->location_id ?: $item->location_id ?: $this->defaultLocationId();
-            $itemStock = ItemStock::where('item_id', $movement->item_id)
+            $lockedMovement = StockMovement::whereKey($movement->id)->lockForUpdate()->firstOrFail();
+
+            if (! $lockedMovement->isPending()) {
+                throw ValidationException::withMessages(['movement' => 'Transaksi ini sudah diproses.']);
+            }
+
+            $item = Item::whereKey($lockedMovement->item_id)->lockForUpdate()->firstOrFail();
+            $locationId = $lockedMovement->location_id ?: $item->location_id ?: $this->defaultLocationId();
+            $itemStock = ItemStock::where('item_id', $lockedMovement->item_id)
                 ->where('location_id', $locationId)
                 ->lockForUpdate()
                 ->first();
@@ -199,7 +205,7 @@ class StockMovementController extends Controller
                     'stock' => $initialStock,
                 ]);
             }
-            $stockAfter = $itemStock->stock - $movement->quantity;
+            $stockAfter = $itemStock->stock - $lockedMovement->quantity;
 
             if ($stockAfter < 0) {
                 throw ValidationException::withMessages([
@@ -209,17 +215,17 @@ class StockMovementController extends Controller
 
             $itemStock->update(['stock' => $stockAfter]);
             $item->syncTotalStock();
-            $movement->update([
+            $lockedMovement->update([
                 'status' => 'approved',
                 'approved_by' => request()->user()->id,
                 'approved_at' => now(),
                 'location_id' => $locationId,
-                'stock_before' => $itemStock->stock + $movement->quantity,
+                'stock_before' => $itemStock->stock + $lockedMovement->quantity,
                 'stock_after' => $stockAfter,
             ]);
-            $movement->issueDocumentSignature();
+            $lockedMovement->issueDocumentSignature();
 
-            AuditLog::record('movement.approve', 'Transaksi barang keluar disetujui.', $movement);
+            AuditLog::record('movement.approve', 'Transaksi barang keluar disetujui.', $lockedMovement);
         });
 
         return back()->with('success', 'Transaksi barang keluar disetujui.');
@@ -229,18 +235,34 @@ class StockMovementController extends Controller
     {
         abort_unless(request()->user()->isAdmin(), 403);
 
+        $validated = request()->validate([
+            'rejection_reason' => ['required', 'string', 'max:500'],
+        ]);
+
         if (! $movement->isPending()) {
             return back()->withErrors(['movement' => 'Transaksi ini sudah diproses.']);
         }
 
-        $movement->update([
-            'status' => 'rejected',
-            'approved_by' => request()->user()->id,
-            'approved_at' => now(),
-        ]);
-        $movement->issueDocumentSignature();
+        DB::transaction(function () use ($movement, $validated) {
+            $lockedMovement = StockMovement::whereKey($movement->id)->lockForUpdate()->firstOrFail();
 
-        AuditLog::record('movement.reject', 'Transaksi barang keluar ditolak.', $movement);
+            if (! $lockedMovement->isPending()) {
+                throw ValidationException::withMessages(['movement' => 'Transaksi ini sudah diproses.']);
+            }
+
+            $existingNotes = filled($lockedMovement->notes) ? rtrim($lockedMovement->notes)."\n\n" : '';
+            $lockedMovement->update([
+                'status' => 'rejected',
+                'approved_by' => request()->user()->id,
+                'approved_at' => now(),
+                'notes' => $existingNotes.'Alasan penolakan: '.$validated['rejection_reason'],
+            ]);
+            $lockedMovement->issueDocumentSignature();
+
+            AuditLog::record('movement.reject', 'Transaksi barang keluar ditolak.', $lockedMovement, [
+                'reason' => $validated['rejection_reason'],
+            ]);
+        });
 
         return back()->with('success', 'Transaksi barang keluar ditolak.');
     }

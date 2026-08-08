@@ -107,17 +107,7 @@
                         </td>
                         <td class="truncate-cell" title="{{ $movement->user?->name ?? '-' }}">{{ $movement->user?->name ?? '-' }}</td>
                         <td class="actions">
-                            <x-icon-action :href="route('movements.receipt', $movement)" label="Lihat bukti transaksi" icon="receipt" />
-                            @if (auth()->user()->isAdmin() && $movement->isPending())
-                                <form action="{{ route('movements.approve', $movement) }}" method="post" class="logout-form">
-                                    @csrf
-                                    <x-icon-action label="Setujui transaksi" icon="approve" variant="incoming" type="submit" onclick="return confirm('Setujui transaksi ini?')" />
-                                </form>
-                                <form action="{{ route('movements.reject', $movement) }}" method="post" class="logout-form">
-                                    @csrf
-                                    <x-icon-action label="Tolak transaksi" icon="reject" variant="danger" type="submit" onclick="return confirm('Tolak transaksi ini?')" />
-                                </form>
-                            @endif
+                            <x-icon-action :href="route('movements.receipt', $movement)" label="Lihat detail transaksi" icon="detail" />
                         </td>
                     </tr>
             @empty

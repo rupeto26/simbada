@@ -36,6 +36,12 @@ class DashboardController extends Controller
         $yearExpression = in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)
             ? 'YEAR(movement_date)'
             : "strftime('%Y', movement_date)";
+        $trendDateFrom = match ($period) {
+            'monthly' => now()->subDays(29)->toDateString(),
+            'yearly' => now()->subMonths(11)->startOfMonth()->toDateString(),
+            'all' => StockMovement::where('status', 'approved')->min('movement_date') ?? now()->toDateString(),
+            default => now()->subDays(6)->toDateString(),
+        };
 
         return view('dashboard', [
             'user' => $user,
@@ -52,6 +58,13 @@ class DashboardController extends Controller
             'selectedType' => $trendType,
             'selectedPeriod' => $period,
             'selectedAnalysis' => $analysisMode,
+            'trendReportQuery' => array_filter([
+                'date_from' => $trendDateFrom,
+                'date_to' => now()->toDateString(),
+                'trend_group' => in_array($period, ['yearly', 'all'], true) ? ($period === 'all' ? 'yearly' : 'monthly') : 'daily',
+                'trend_category_id' => $categoryId,
+                'trend_item_id' => $itemId,
+            ], fn ($value) => filled($value)),
             'topUsedItems' => $restrictedInventory ? collect() : $this->topItems('out', $categoryId, $itemId, $analysisMode),
             'topIncomingItems' => $user->isAdmin() || $user->isPengelola() ? $this->topItems('in', $categoryId, $itemId, $analysisMode) : collect(),
             'lowestStockItems' => $restrictedInventory ? collect() : Item::with(['category', 'location'])

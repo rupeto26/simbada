@@ -46,12 +46,21 @@ class AuthController extends Controller
         ]);
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            AuditLog::record('auth.login_failed', 'Percobaan login gagal.', null, [
+                'email' => $credentials['email'],
+                'reason' => 'invalid_credentials',
+            ]);
+
             return back()->withErrors([
                 'email' => 'Email atau password tidak sesuai.',
             ])->onlyInput('email');
         }
 
         if (! Auth::user()->isApproved()) {
+            $user = Auth::user();
+            AuditLog::record('auth.login_blocked', 'Login ditolak karena akun belum disetujui atau telah ditolak.', $user, [
+                'status' => $user->status,
+            ]);
             Auth::logout();
 
             return back()->withErrors([

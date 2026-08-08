@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -41,7 +42,8 @@ class CategoryController extends Controller
 
     public function store(Request $request)
     {
-        Category::create($this->validatedData($request));
+        $category = Category::create($this->validatedData($request));
+        AuditLog::record('category.create', 'Kategori ditambahkan: '.$category->name, $category);
 
         return redirect()->route('categories.index')->with('success', 'Kategori berhasil ditambahkan.');
     }
@@ -61,6 +63,7 @@ class CategoryController extends Controller
     public function update(Request $request, Category $category)
     {
         $category->update($this->validatedData($request, $category));
+        AuditLog::record('category.update', 'Kategori diperbarui: '.$category->name, $category);
 
         return redirect()->route('categories.index')->with('success', 'Kategori berhasil diperbarui.');
     }
@@ -68,6 +71,7 @@ class CategoryController extends Controller
     public function destroy(Category $category)
     {
         $category->update(['is_active' => false]);
+        AuditLog::record('category.deactivate', 'Kategori dinonaktifkan: '.$category->name, $category);
 
         return redirect()->route('categories.index')->with('success', 'Kategori berhasil dinonaktifkan.');
     }

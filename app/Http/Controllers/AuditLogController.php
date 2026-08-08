@@ -23,12 +23,18 @@ class AuditLogController extends Controller
 
     public function excel(): BinaryFileResponse
     {
-        return $this->downloadXlsx('laporan-audit-log.xlsx', 'Audit Log', $this->logRows());
+        $response = $this->downloadXlsx('laporan-audit-log.xlsx', 'Audit Log', $this->logRows());
+        AuditLog::record('audit.export', 'Audit Log diekspor ke Excel.', null, ['format' => 'xlsx']);
+
+        return $response;
     }
 
     public function pdf(): BinaryFileResponse
     {
-        return $this->downloadPdf('laporan-audit-log.pdf', 'Audit Log', $this->logRows());
+        $response = $this->downloadPdf('laporan-audit-log.pdf', 'Audit Log', $this->logRows());
+        AuditLog::record('audit.export', 'Audit Log diekspor ke PDF.', null, ['format' => 'pdf']);
+
+        return $response;
     }
 
     private function logRows(): array

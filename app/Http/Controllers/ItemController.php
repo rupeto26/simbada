@@ -101,7 +101,9 @@ class ItemController extends Controller
             $item->syncTotalStock();
         }
 
-        AuditLog::record('item.create', 'Barang ditambahkan: '.$item->name, $item);
+        AuditLog::record('item.create', 'Barang ditambahkan: '.$item->name, $item, [
+            'image_added' => filled($item->image_path),
+        ]);
 
         return redirect()->route('items.index')->with('success', 'Barang berhasil ditambahkan.');
     }
@@ -178,7 +180,8 @@ class ItemController extends Controller
         $initialStock = (int) $data['stock'];
         $locationId = $data['location_id'] ?? null;
         $item->update($data);
-        if (array_key_exists('image_path', $data) && $data['image_path'] !== $oldImagePath) {
+        $imageChanged = array_key_exists('image_path', $data) && $data['image_path'] !== $oldImagePath;
+        if ($imageChanged) {
             $this->deleteItemImage($oldImagePath);
         }
         if ($locationId) {
@@ -189,7 +192,11 @@ class ItemController extends Controller
             $item->syncTotalStock();
         }
 
-        AuditLog::record('item.update', 'Barang diperbarui: '.$item->name, $item);
+        AuditLog::record('item.update', 'Barang diperbarui: '.$item->name, $item, [
+            'image_change' => ! $imageChanged
+                ? 'unchanged'
+                : (blank($item->image_path) ? 'removed' : (blank($oldImagePath) ? 'added' : 'replaced')),
+        ]);
 
         return redirect()->route('items.index')->with('success', 'Barang berhasil diperbarui.');
     }

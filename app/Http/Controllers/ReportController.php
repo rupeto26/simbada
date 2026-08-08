@@ -2,8 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
+use App\Models\Category;
 use App\Models\Item;
+use App\Models\ItemRequest;
 use App\Models\StockMovement;
+use App\Models\StockOpname;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -13,7 +18,13 @@ class ReportController extends Controller
 {
     public function index()
     {
-        return view('reports.index', ['reports' => $this->reportDefinitions()]);
+        return view('reports.index', [
+            'reports' => $this->reportDefinitions(),
+            'selectedAnalysis' => $this->analysisMode(),
+            'trendFilters' => $this->trendFilters(),
+            'categories' => Category::where('is_active', true)->orderBy('name')->get(),
+            'items' => Item::where('is_active', true)->orderBy('name')->get(),
+        ]);
     }
 
     public function show(string $report)
@@ -48,6 +59,36 @@ class ReportController extends Controller
         return $this->downloadPdf('laporan-transaksi.pdf', 'Laporan Transaksi Barang', $this->movementRows());
     }
 
+    public function trendExcel(): BinaryFileResponse
+    {
+        return $this->downloadXlsx('laporan-tren-transaksi.xlsx', 'Tren Transaksi', $this->trendRows());
+    }
+
+    public function trendPdf(): BinaryFileResponse
+    {
+        return $this->downloadPdf('laporan-tren-transaksi.pdf', 'Tren Transaksi', $this->trendRows());
+    }
+
+    public function stockOpnameExcel(): BinaryFileResponse
+    {
+        return $this->downloadXlsx('laporan-stock-opname.xlsx', 'Stock Opname', $this->stockOpnameRows());
+    }
+
+    public function stockOpnamePdf(): BinaryFileResponse
+    {
+        return $this->downloadPdf('laporan-stock-opname.pdf', 'Stock Opname', $this->stockOpnameRows());
+    }
+
+    public function itemRequestExcel(): BinaryFileResponse
+    {
+        return $this->downloadXlsx('laporan-request-barang.xlsx', 'Request Barang', $this->itemRequestRows());
+    }
+
+    public function itemRequestPdf(): BinaryFileResponse
+    {
+        return $this->downloadPdf('laporan-request-barang.pdf', 'Request Barang', $this->itemRequestRows());
+    }
+
     public function topUsersOutExcel(): BinaryFileResponse
     {
         return $this->downloadXlsx('laporan-top-user-barang-keluar.xlsx', 'Top User Barang Keluar', $this->topUserRows('out'));
@@ -70,22 +111,22 @@ class ReportController extends Controller
 
     public function topItemsOutExcel(): BinaryFileResponse
     {
-        return $this->downloadXlsx('laporan-top-barang-keluar.xlsx', 'Top Barang Keluar', $this->topItemRows('out'));
+        return $this->downloadXlsx('laporan-top-barang-keluar.xlsx', $this->topItemTitle('out'), $this->topItemRows('out'));
     }
 
     public function topItemsOutPdf(): BinaryFileResponse
     {
-        return $this->downloadPdf('laporan-top-barang-keluar.pdf', 'Top Barang Keluar', $this->topItemRows('out'));
+        return $this->downloadPdf('laporan-top-barang-keluar.pdf', $this->topItemTitle('out'), $this->topItemRows('out'));
     }
 
     public function topItemsInExcel(): BinaryFileResponse
     {
-        return $this->downloadXlsx('laporan-top-barang-masuk.xlsx', 'Top Barang Masuk', $this->topItemRows('in'));
+        return $this->downloadXlsx('laporan-top-barang-masuk.xlsx', $this->topItemTitle('in'), $this->topItemRows('in'));
     }
 
     public function topItemsInPdf(): BinaryFileResponse
     {
-        return $this->downloadPdf('laporan-top-barang-masuk.pdf', 'Top Barang Masuk', $this->topItemRows('in'));
+        return $this->downloadPdf('laporan-top-barang-masuk.pdf', $this->topItemTitle('in'), $this->topItemRows('in'));
     }
 
     public function lowStockExcel(): BinaryFileResponse
@@ -126,9 +167,9 @@ class ReportController extends Controller
 
     private function movementRows(): array
     {
-        $rows = [['Tanggal', 'Kode', 'Barang', 'Lokasi', 'Tipe', 'Status', 'Jumlah Input', 'Jumlah Stok', 'Stok Sebelum', 'Stok Sesudah', 'User', 'Approver', 'Referensi', 'Catatan']];
+        $rows = [['Tanggal', 'Kode', 'Barang', 'Lokasi', 'Tipe', 'Status', 'Jumlah Input', 'Jumlah Stok', 'Stok Sebelum', 'Stok Sesudah', 'User', 'Approver', 'Referensi', 'Catatan', 'Verifikasi', 'Verifikator', 'Waktu Verifikasi']];
 
-        StockMovement::with(['item', 'location', 'user', 'approver'])->latest('movement_date')->chunk(100, function (Collection $movements) use (&$rows) {
+        StockMovement::with(['item', 'location', 'user', 'approver', 'verifier'])->latest('movement_date')->chunk(100, function (Collection $movements) use (&$rows) {
             foreach ($movements as $movement) {
                 $rows[] = [
                     $movement->movement_date->format('Y-m-d'),
@@ -145,6 +186,9 @@ class ReportController extends Controller
                     $movement->approver?->name,
                     $movement->reference,
                     $movement->notes,
+                    $movement->isVerified() ? 'Terverifikasi' : 'Belum diverifikasi',
+                    $movement->verifier?->name,
+                    $movement->verified_at?->timezone('Asia/Jakarta')->format('Y-m-d H:i:s'),
                 ];
             }
         });
@@ -152,20 +196,166 @@ class ReportController extends Controller
         return $rows;
     }
 
+    private function stockOpnameRows(): array
+    {
+        $rows = [['Tanggal', 'Kode', 'Barang', 'Lokasi', 'Stok Sistem', 'Stok Aktual', 'Selisih', 'Penyesuaian', 'Petugas', 'Verifikasi', 'Verifikator', 'Waktu Verifikasi', 'Catatan']];
+
+        StockOpname::with(['item', 'location', 'user', 'verifier'])
+            ->latest('opname_date')
+            ->latest()
+            ->chunk(100, function (Collection $opnames) use (&$rows) {
+                foreach ($opnames as $opname) {
+                    $rows[] = [
+                        $opname->opname_date?->format('Y-m-d'),
+                        $opname->item?->code,
+                        $opname->item?->name,
+                        $opname->location?->name,
+                        $opname->system_stock,
+                        $opname->actual_stock,
+                        $opname->difference,
+                        $opname->apply_adjustment ? 'Diterapkan' : 'Tidak diterapkan',
+                        $opname->user?->name,
+                        $opname->isVerified() ? 'Terverifikasi' : 'Belum diverifikasi',
+                        $opname->verifier?->name,
+                        $opname->verified_at?->timezone('Asia/Jakarta')->format('Y-m-d H:i:s'),
+                        $opname->notes,
+                    ];
+                }
+            });
+
+        return $rows;
+    }
+
+    private function itemRequestRows(): array
+    {
+        $rows = [['Dibuat', 'Pemohon', 'Barang', 'Spesifikasi', 'Jumlah', 'Tanggal Dibutuhkan', 'Keperluan', 'Status', 'Reviewer', 'Waktu Review', 'Catatan Admin']];
+
+        ItemRequest::with(['user', 'reviewer'])
+            ->latest()
+            ->chunk(100, function (Collection $requests) use (&$rows) {
+                foreach ($requests as $itemRequest) {
+                    $rows[] = [
+                        $itemRequest->created_at?->timezone('Asia/Jakarta')->format('Y-m-d H:i:s'),
+                        $itemRequest->user?->name,
+                        $itemRequest->requested_name,
+                        $itemRequest->specification,
+                        $itemRequest->quantity.' '.$itemRequest->unit,
+                        $itemRequest->needed_date?->format('Y-m-d'),
+                        $itemRequest->purpose,
+                        match ($itemRequest->status) {
+                            'approved' => 'Disetujui',
+                            'rejected' => 'Ditolak',
+                            'fulfilled' => 'Terpenuhi',
+                            default => 'Menunggu',
+                        },
+                        $itemRequest->reviewer?->name,
+                        $itemRequest->reviewed_at?->timezone('Asia/Jakarta')->format('Y-m-d H:i:s'),
+                        $itemRequest->admin_notes,
+                    ];
+                }
+            });
+
+        return $rows;
+    }
+
+    private function trendRows(): array
+    {
+        $filters = $this->trendFilters();
+        $driver = DB::connection()->getDriverName();
+        $periodExpression = match ($filters['group']) {
+            'monthly' => in_array($driver, ['mysql', 'mariadb'], true)
+                ? "DATE_FORMAT(movement_date, '%Y-%m')"
+                : "strftime('%Y-%m', movement_date)",
+            'yearly' => in_array($driver, ['mysql', 'mariadb'], true)
+                ? 'YEAR(movement_date)'
+                : "strftime('%Y', movement_date)",
+            default => in_array($driver, ['mysql', 'mariadb'], true)
+                ? 'DATE(movement_date)'
+                : "date(movement_date)",
+        };
+
+        $rows = [['Periode', 'Jumlah Masuk', 'Frekuensi Masuk', 'Jumlah Keluar', 'Frekuensi Keluar', 'Perubahan Bersih']];
+
+        StockMovement::query()
+            ->selectRaw("{$periodExpression} as period")
+            ->selectRaw("SUM(CASE WHEN type = 'in' THEN quantity ELSE 0 END) as quantity_in")
+            ->selectRaw("SUM(CASE WHEN type = 'in' THEN 1 ELSE 0 END) as frequency_in")
+            ->selectRaw("SUM(CASE WHEN type = 'out' THEN quantity ELSE 0 END) as quantity_out")
+            ->selectRaw("SUM(CASE WHEN type = 'out' THEN 1 ELSE 0 END) as frequency_out")
+            ->where('status', 'approved')
+            ->whereDate('movement_date', '>=', $filters['date_from'])
+            ->whereDate('movement_date', '<=', $filters['date_to'])
+            ->when($filters['item_id'], fn ($query, $itemId) => $query->where('item_id', $itemId))
+            ->when($filters['category_id'], fn ($query, $categoryId) => $query->whereHas('item', fn ($itemQuery) => $itemQuery->where('category_id', $categoryId)))
+            ->groupBy(DB::raw($periodExpression))
+            ->orderBy('period')
+            ->get()
+            ->each(function ($row) use (&$rows) {
+                $quantityIn = (int) $row->quantity_in;
+                $quantityOut = (int) $row->quantity_out;
+                $rows[] = [
+                    $row->period,
+                    $quantityIn,
+                    (int) $row->frequency_in,
+                    $quantityOut,
+                    (int) $row->frequency_out,
+                    $quantityIn - $quantityOut,
+                ];
+            });
+
+        return $rows;
+    }
+
+    private function trendFilters(): array
+    {
+        $dateTo = $this->validDate(request('date_to')) ?? now()->toDateString();
+        $dateFrom = $this->validDate(request('date_from')) ?? now()->subDays(29)->toDateString();
+
+        if ($dateFrom > $dateTo) {
+            [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
+        }
+
+        return [
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+            'group' => in_array(request('trend_group'), ['daily', 'monthly', 'yearly'], true) ? request('trend_group') : 'daily',
+            'category_id' => request()->integer('trend_category_id') ?: null,
+            'item_id' => request()->integer('trend_item_id') ?: null,
+        ];
+    }
+
+    private function validDate(mixed $value): ?string
+    {
+        if (! is_string($value) || blank($value)) {
+            return null;
+        }
+
+        try {
+            return Carbon::createFromFormat('Y-m-d', $value)->toDateString();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     private function topItemRows(string $type): array
     {
-        $rows = [['Peringkat', 'Kode', 'Barang', 'Total '.$this->typeLabel($type), 'Satuan']];
+        $rows = [['Peringkat', 'Kode', 'Barang', 'Jumlah', 'Frekuensi', 'Satuan']];
         $rank = 1;
+        $analysisMode = $this->analysisMode();
 
-        StockMovement::select('item_id', DB::raw('SUM(quantity) as total_quantity'))
+        StockMovement::selectRaw('item_id, SUM(quantity) as total_quantity, COUNT(*) as total_transactions')
             ->with('item')
             ->where('type', $type)
             ->where('status', 'approved')
             ->groupBy('item_id')
-            ->orderByDesc('total_quantity')
+            ->when(
+                $analysisMode === 'frequency',
+                fn ($query) => $query->orderByDesc('total_transactions')->orderByDesc('total_quantity'),
+                fn ($query) => $query->orderByDesc('total_quantity')->orderByDesc('total_transactions')
+            )
             ->get()
             ->each(function ($row) use (&$rows, &$rank) {
-                $rows[] = [$rank++, $row->item?->code ?? '-', $row->item?->name ?? '-', $row->total_quantity, $row->item?->unit ?? ''];
+                $rows[] = [$rank++, $row->item?->code ?? '-', $row->item?->name ?? '-', $row->total_quantity, $row->total_transactions, $row->item?->unit ?? ''];
             });
 
         return $rows;
@@ -211,6 +401,31 @@ class ReportController extends Controller
         return $type === 'in' ? 'Barang Masuk' : 'Barang Keluar';
     }
 
+    private function analysisMode(): string
+    {
+        return request('analysis') === 'frequency' ? 'frequency' : 'quantity';
+    }
+
+    private function topItemTitle(string $type): string
+    {
+        if ($this->analysisMode() === 'frequency') {
+            return $type === 'in' ? 'Barang Paling Sering Masuk' : 'Barang Paling Sering Keluar';
+        }
+
+        return $type === 'in' ? 'Barang Masuk Terbesar' : 'Barang Paling Banyak Digunakan';
+    }
+
+    private function topItemDescription(string $type): string
+    {
+        $direction = $type === 'in' ? 'masuk' : 'keluar';
+
+        if ($this->analysisMode() === 'frequency') {
+            return "Diurutkan berdasarkan frekuensi transaksi barang {$direction} yang disetujui.";
+        }
+
+        return "Diurutkan berdasarkan jumlah barang {$direction} yang disetujui.";
+    }
+
     private function reportDefinitions(): array
     {
         $reports = [];
@@ -219,27 +434,29 @@ class ReportController extends Controller
             $reports[] = $this->reportDefinition(
                 'top-users-out',
                 'Top User Barang Keluar',
-                'Mengurutkan seluruh user berdasarkan total quantity barang keluar approved. Cocok untuk melihat penggunaan barang per user.',
+                'Mengurutkan seluruh pengguna berdasarkan jumlah barang keluar yang disetujui. Cocok untuk melihat penggunaan barang per pengguna.',
                 ['#', 'User', 'Email', 'Role', 'Total'],
                 array_slice($this->topUserRows('out'), 1),
                 'reports.top-users-out.excel',
                 'reports.top-users-out.pdf',
             );
-            $reports[] = $this->reportDefinition(
-                'top-items-out',
-                'Top Barang Keluar',
-                'Mengurutkan seluruh barang berdasarkan total quantity keluar approved. Cocok untuk mengetahui item yang paling sering digunakan.',
-                ['#', 'Kode', 'Barang', 'Total', 'Satuan'],
-                array_slice($this->topItemRows('out'), 1),
-                'reports.top-items-out.excel',
-                'reports.top-items-out.pdf',
-            );
         }
+
+        $reports[] = $this->reportDefinition(
+            'top-items-out',
+            $this->topItemTitle('out'),
+            $this->topItemDescription('out'),
+            ['#', 'Kode', 'Barang', 'Jumlah', 'Frekuensi', 'Satuan'],
+            array_slice($this->topItemRows('out'), 1),
+            'reports.top-items-out.excel',
+            'reports.top-items-out.pdf',
+            ['analysis' => $this->analysisMode()],
+        );
 
         $reports[] = $this->reportDefinition(
             'top-users-in',
             'Top User Barang Masuk',
-            'Mengurutkan user berdasarkan total quantity barang masuk approved. Cocok untuk memantau kontribusi input stok.',
+            'Mengurutkan pengguna berdasarkan jumlah barang masuk yang disetujui. Cocok untuk memantau kontribusi penambahan stok.',
             ['#', 'User', 'Email', 'Role', 'Total'],
             array_slice($this->topUserRows('in'), 1),
             'reports.top-users-in.excel',
@@ -247,12 +464,13 @@ class ReportController extends Controller
         );
         $reports[] = $this->reportDefinition(
             'top-items-in',
-            'Top Barang Masuk',
-            'Mengurutkan barang berdasarkan total quantity masuk approved. Cocok untuk melihat item yang paling sering ditambahkan stoknya.',
-            ['#', 'Kode', 'Barang', 'Total', 'Satuan'],
+            $this->topItemTitle('in'),
+            $this->topItemDescription('in'),
+            ['#', 'Kode', 'Barang', 'Jumlah', 'Frekuensi', 'Satuan'],
             array_slice($this->topItemRows('in'), 1),
             'reports.top-items-in.excel',
             'reports.top-items-in.pdf',
+            ['analysis' => $this->analysisMode()],
         );
         $reports[] = $this->reportDefinition(
             'low-stock',
@@ -273,10 +491,47 @@ class ReportController extends Controller
             'reports.stock.pdf',
         );
         $reports[] = $this->reportDefinition(
+            'stock-opnames',
+            'Stock Opname',
+            'Riwayat perbandingan stok sistem dan stok aktual beserta status verifikasinya.',
+            ['Tanggal', 'Kode', 'Barang', 'Lokasi', 'Stok Sistem', 'Stok Aktual', 'Selisih', 'Penyesuaian', 'Petugas', 'Verifikasi', 'Verifikator', 'Waktu Verifikasi', 'Catatan'],
+            array_slice($this->stockOpnameRows(), 1),
+            'reports.stock-opnames.excel',
+            'reports.stock-opnames.pdf',
+        );
+        if (request()->user()->isAdmin()) {
+            $reports[] = $this->reportDefinition(
+                'item-requests',
+                'Request Barang',
+                'Daftar lengkap pengajuan barang beserta keputusan, reviewer, dan catatan tindak lanjut.',
+                ['Dibuat', 'Pemohon', 'Barang', 'Spesifikasi', 'Jumlah', 'Tanggal Dibutuhkan', 'Keperluan', 'Status', 'Reviewer', 'Waktu Review', 'Catatan Admin'],
+                array_slice($this->itemRequestRows(), 1),
+                'reports.item-requests.excel',
+                'reports.item-requests.pdf',
+            );
+        }
+        $trendFilters = $this->trendFilters();
+        $reports[] = $this->reportDefinition(
+            'trend',
+            'Tren Transaksi',
+            'Rekap jumlah dan frekuensi barang masuk/keluar yang disetujui. Gunakan filter barang saat membandingkan jumlah agar satuannya seragam.',
+            ['Periode', 'Jumlah Masuk', 'Frekuensi Masuk', 'Jumlah Keluar', 'Frekuensi Keluar', 'Perubahan Bersih'],
+            array_slice($this->trendRows(), 1),
+            'reports.trend.excel',
+            'reports.trend.pdf',
+            [
+                'date_from' => $trendFilters['date_from'],
+                'date_to' => $trendFilters['date_to'],
+                'trend_group' => $trendFilters['group'],
+                'trend_category_id' => $trendFilters['category_id'],
+                'trend_item_id' => $trendFilters['item_id'],
+            ],
+        );
+        $reports[] = $this->reportDefinition(
             'movements',
             'Transaksi Barang',
             'Riwayat barang masuk dan keluar lengkap, diurutkan dari waktu transaksi paling baru.',
-            ['Tanggal', 'Kode', 'Barang', 'Lokasi', 'Tipe', 'Status', 'Jumlah Input', 'Jumlah Stok', 'Stok Sebelum', 'Stok Sesudah', 'User', 'Approver', 'Referensi', 'Catatan'],
+            ['Tanggal', 'Kode', 'Barang', 'Lokasi', 'Tipe', 'Status', 'Jumlah Input', 'Jumlah Stok', 'Stok Sebelum', 'Stok Sesudah', 'User', 'Approver', 'Referensi', 'Catatan', 'Verifikasi', 'Verifikator', 'Waktu Verifikasi'],
             array_slice($this->movementRows(), 1),
             'reports.movements.excel',
             'reports.movements.pdf',
@@ -285,9 +540,25 @@ class ReportController extends Controller
         return $reports;
     }
 
-    private function reportDefinition(string $key, string $title, string $description, array $headers, array $rows, string $excelRoute, string $pdfRoute): array
+    private function reportDefinition(string $key, string $title, string $description, array $headers, array $rows, string $excelRoute, string $pdfRoute, array $query = []): array
     {
-        return compact('key', 'title', 'description', 'headers', 'rows', 'excelRoute', 'pdfRoute');
+        $query = array_filter(array_merge($this->reportFilterQuery(), $query), fn ($value) => filled($value));
+
+        return compact('key', 'title', 'description', 'headers', 'rows', 'excelRoute', 'pdfRoute', 'query');
+    }
+
+    private function reportFilterQuery(): array
+    {
+        $trendFilters = $this->trendFilters();
+
+        return [
+            'analysis' => $this->analysisMode(),
+            'date_from' => $trendFilters['date_from'],
+            'date_to' => $trendFilters['date_to'],
+            'trend_group' => $trendFilters['group'],
+            'trend_category_id' => $trendFilters['category_id'],
+            'trend_item_id' => $trendFilters['item_id'],
+        ];
     }
 
     private function downloadXlsx(string $filename, string $sheetName, array $rows): BinaryFileResponse
@@ -302,6 +573,12 @@ class ReportController extends Controller
         $zip->addFromString('xl/worksheets/sheet1.xml', $this->xlsxSheet($rows));
         $zip->close();
 
+        AuditLog::record('report.download', 'Laporan Excel diunduh: '.$sheetName, null, [
+            'format' => 'xlsx',
+            'filename' => $filename,
+            'report' => $sheetName,
+        ]);
+
         return response()->download($path, $filename, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ])->deleteFileAfterSend(true);
@@ -311,6 +588,12 @@ class ReportController extends Controller
     {
         $path = storage_path('app/'.$filename);
         file_put_contents($path, $this->simplePdf($title, $rows));
+
+        AuditLog::record('report.download', 'Laporan PDF diunduh: '.$title, null, [
+            'format' => 'pdf',
+            'filename' => $filename,
+            'report' => $title,
+        ]);
 
         return response()->download($path, $filename, [
             'Content-Type' => 'application/pdf',

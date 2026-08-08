@@ -7,9 +7,9 @@
             <p class="muted" style="margin: 6px 0 0;">{{ $report['description'] }}</p>
         </div>
         <div class="actions">
-            <a class="button secondary" href="{{ route('reports.index') }}">Kembali</a>
-            <a class="button" href="{{ route($report['excelRoute']) }}">Download Excel</a>
-            <a class="button secondary" href="{{ route($report['pdfRoute']) }}">Download PDF</a>
+            <a class="button secondary" href="{{ route('reports.index', $report['query']) }}">Kembali</a>
+            <a class="button" href="{{ route($report['excelRoute'], $report['query']) }}">Download Excel</a>
+            <a class="button secondary" href="{{ route($report['pdfRoute'], $report['query']) }}">Download PDF</a>
         </div>
     </div>
 

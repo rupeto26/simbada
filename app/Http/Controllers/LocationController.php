@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Location;
 use Illuminate\Http\Request;
 
@@ -32,7 +33,8 @@ class LocationController extends Controller
 
     public function store(Request $request)
     {
-        Location::create($this->validatedData($request));
+        $location = Location::create($this->validatedData($request));
+        AuditLog::record('location.create', 'Lokasi ditambahkan: '.$location->name, $location);
 
         return redirect()->route('locations.index')->with('success', 'Lokasi berhasil ditambahkan.');
     }
@@ -45,6 +47,7 @@ class LocationController extends Controller
     public function update(Request $request, Location $location)
     {
         $location->update($this->validatedData($request, $location));
+        AuditLog::record('location.update', 'Lokasi diperbarui: '.$location->name, $location);
 
         return redirect()->route('locations.index')->with('success', 'Lokasi berhasil diperbarui.');
     }
@@ -52,6 +55,7 @@ class LocationController extends Controller
     public function destroy(Location $location)
     {
         $location->update(['is_active' => false]);
+        AuditLog::record('location.deactivate', 'Lokasi dinonaktifkan: '.$location->name, $location);
 
         return redirect()->route('locations.index')->with('success', 'Lokasi berhasil dinonaktifkan.');
     }

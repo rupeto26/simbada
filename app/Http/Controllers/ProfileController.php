@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use Illuminate\Http\Request;
 
 class ProfileController extends Controller
@@ -14,6 +15,7 @@ class ProfileController extends Controller
     public function update(Request $request)
     {
         $user = $request->user();
+        $oldEmail = $user->email;
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
@@ -26,6 +28,10 @@ class ProfileController extends Controller
         }
 
         $user->update($data);
+        AuditLog::record('profile.update', 'Profil pengguna diperbarui.', $user, [
+            'email_changed' => $oldEmail !== $user->email,
+            'password_changed' => array_key_exists('password', $data),
+        ]);
 
         return back()->with('success', 'Profil berhasil diperbarui.');
     }

@@ -19,6 +19,8 @@ class ItemImportController extends Controller
 
     public function template(): StreamedResponse
     {
+        AuditLog::record('item.import_template_download', 'Template import barang diunduh.');
+
         return response()->streamDownload(function () {
             $handle = fopen('php://output', 'w');
             fputcsv($handle, ['code', 'name', 'category_code', 'category', 'location', 'unit', 'purchase_unit', 'purchase_unit_conversion', 'stock', 'minimum_stock', 'approval_threshold', 'is_priority', 'is_special_order', 'description']);
