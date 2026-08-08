@@ -23,7 +23,15 @@
                 <tr><th>Spesifikasi/Merk</th><td>{{ $itemRequest->specification ?: '-' }}</td></tr>
                 <tr><th>Keperluan</th><td>{{ $itemRequest->purpose ?: '-' }}</td></tr>
                 <tr><th>Catatan Admin/Pengelola</th><td>{{ $itemRequest->admin_notes ?: '-' }}</td></tr>
-                <tr><th>Direview Oleh</th><td>{{ $itemRequest->reviewer?->name ?? '-' }} @if ($itemRequest->reviewed_at) ({{ $itemRequest->reviewed_at->format('d M Y H:i') }}) @endif</td></tr>
+                <tr>
+                    <th>Direview Oleh</th>
+                    <td>
+                        <strong>{{ $itemRequest->reviewer?->name ?? '-' }}</strong>
+                        @if ($itemRequest->reviewed_at)
+                            <span class="table-cell-meta">Waktu review: {{ $itemRequest->reviewed_at->format('d M Y H:i') }} WIB</span>
+                        @endif
+                    </td>
+                </tr>
             </tbody>
         </table>
     </div>

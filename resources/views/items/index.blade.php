@@ -95,12 +95,12 @@
                                 @unless ($item->is_priority || $item->is_special_order)<span class="muted">-</span>@endunless
                             </td>
                             <td class="actions">
-                                <a class="button secondary" href="{{ route('stock.show', $item) }}">Detail</a>
+                                <x-icon-action :href="route('stock.show', $item)" label="Detail barang" icon="detail" />
                                 @if (auth()->user()->canReceiveStock())
-                                    <a class="button secondary" href="{{ route('movements.create', ['item_id' => $item->id, 'type' => 'in']) }}">Barang Masuk</a>
+                                    <x-icon-action :href="route('movements.create', ['item_id' => $item->id, 'type' => 'in'])" label="Barang masuk" icon="incoming" variant="incoming" />
                                 @endif
                                 @if (auth()->user()->canUseStock())
-                                    <a class="button secondary" href="{{ route('movements.create', ['item_id' => $item->id, 'type' => 'out']) }}">Barang Keluar</a>
+                                    <x-icon-action :href="route('movements.create', ['item_id' => $item->id, 'type' => 'out'])" label="Barang keluar" icon="outgoing" variant="outgoing" />
                                 @endif
                             </td>
                         @else
@@ -114,12 +114,12 @@
                                 <span class="badge {{ $item->is_low_stock ? 'low' : 'ok' }}">{{ $item->is_low_stock ? 'Stok rendah' : 'Aman' }}</span>
                             </td>
                             <td class="actions">
-                                <a class="button secondary" href="{{ route('items.edit', $item) }}">Edit</a>
+                                <x-icon-action :href="route('items.edit', $item)" label="Edit barang" icon="edit" variant="edit" />
                                 @if ($item->is_active)
                                     <form action="{{ route('items.destroy', $item) }}" method="post" class="logout-form" onsubmit="return confirm('Nonaktifkan barang ini? Histori transaksi tetap tersimpan.')">
                                         @csrf
                                         @method('DELETE')
-                                        <button class="button danger" type="submit">Nonaktifkan</button>
+                                        <x-icon-action label="Nonaktifkan barang" icon="disable" variant="danger" type="submit" />
                                     </form>
                                 @endif
                             </td>

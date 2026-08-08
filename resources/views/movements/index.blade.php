@@ -107,7 +107,7 @@
                         </td>
                         <td class="truncate-cell" title="{{ $movement->user?->name ?? '-' }}">{{ $movement->user?->name ?? '-' }}</td>
                         <td class="actions">
-                            <a class="button secondary" href="{{ route('movements.receipt', $movement) }}">Bukti</a>
+                            <x-icon-action :href="route('movements.receipt', $movement)" label="Lihat bukti transaksi" icon="receipt" />
                             @if (auth()->user()->isAdmin() && $movement->isPending())
                                 <form action="{{ route('movements.approve', $movement) }}" method="post" class="logout-form">
                                     @csrf

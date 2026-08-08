@@ -6,6 +6,7 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ItemImportController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ItemRequestController;
@@ -37,8 +38,8 @@ Route::get('verify/movement/{token}', [VerificationController::class, 'movement'
     ->name('verify.movement');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/', DashboardController::class)->name('dashboard');
-    Route::redirect('dashboard', '/');
+    Route::get('/', HomeController::class)->name('home');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::get('notifications', [NotificationCenterController::class, 'index'])->name('notifications.index');
     Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');

@@ -24,7 +24,7 @@
                 <div class="card-head">
                     <h3>{{ $report['title'] }} <span class="help-dot" tabindex="0" data-tooltip="{{ $report['description'] }}">?</span></h3>
                     <div class="actions">
-                        <a class="button secondary compact" href="{{ route('reports.show', $report['key']) }}">Detail</a>
+                        <x-icon-action :href="route('reports.show', $report['key'])" label="Detail laporan" icon="detail" />
                         <a class="button compact" href="{{ route($report['excelRoute']) }}">Excel</a>
                         <a class="button secondary compact" href="{{ route($report['pdfRoute']) }}">PDF</a>
                     </div>

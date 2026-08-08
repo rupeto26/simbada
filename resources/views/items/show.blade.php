@@ -6,7 +6,7 @@
         @if (auth()->user()->canManageItems())
             <div class="actions no-print">
                 <a class="button secondary" href="{{ route('items.label', $item) }}">Cetak Label</a>
-                <a class="button secondary" href="{{ route('items.edit', $item) }}">Edit Barang</a>
+                <x-icon-action :href="route('items.edit', $item)" label="Edit barang" icon="edit" variant="edit" />
             </div>
         @endif
     </div>
@@ -50,8 +50,8 @@
                         <td>{{ $locationStock->stock }} {{ $item->unit }}</td>
                         <td><span class="badge {{ $locationStock->stock <= $item->minimum_stock ? 'low' : 'ok' }}">{{ $locationStock->stock <= $item->minimum_stock ? 'Stok rendah' : 'Aman' }}</span></td>
                         <td class="actions">
-                            <a class="button secondary" href="{{ route('movements.create', ['item_id' => $item->id, 'location_id' => $locationStock->location_id, 'type' => 'in']) }}">Barang Masuk</a>
-                            <a class="button secondary" href="{{ route('movements.create', ['item_id' => $item->id, 'location_id' => $locationStock->location_id, 'type' => 'out']) }}">Barang Keluar</a>
+                            <x-icon-action :href="route('movements.create', ['item_id' => $item->id, 'location_id' => $locationStock->location_id, 'type' => 'in'])" label="Barang masuk" icon="incoming" variant="incoming" />
+                            <x-icon-action :href="route('movements.create', ['item_id' => $item->id, 'location_id' => $locationStock->location_id, 'type' => 'out'])" label="Barang keluar" icon="outgoing" variant="outgoing" />
                         </td>
                     </tr>
                 @empty

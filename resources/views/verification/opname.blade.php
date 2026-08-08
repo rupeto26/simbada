@@ -34,7 +34,15 @@
                 <tr><th>Nama</th><td>{{ $opname->item?->name }}</td></tr>
                 <tr><th>Selisih</th><td>{{ $opname->difference }} {{ $opname->item?->unit }}</td></tr>
                 <tr><th>Lokasi</th><td>{{ $opname->item?->location?->name ?? '-' }}</td></tr>
-                <tr><th>Diverifikasi Oleh</th><td>{{ $opname->verifier?->name ?? '-' }} @if($opname->verified_at) ({{ $opname->verified_at->format('d M Y H:i') }}) @endif</td></tr>
+                <tr>
+                    <th>Diverifikasi Oleh</th>
+                    <td>
+                        <strong>{{ $opname->verifier?->name ?? '-' }}</strong>
+                        @if ($opname->verified_at)
+                            <span class="table-cell-meta">Waktu verifikasi: {{ $opname->verified_at->format('d M Y H:i') }} WIB</span>
+                        @endif
+                    </td>
+                </tr>
             </tbody>
         </table>
     </div>

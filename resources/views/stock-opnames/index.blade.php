@@ -18,7 +18,7 @@
                         <td>{{ $opname->actual_stock }}</td>
                         <td>{{ $opname->difference }}</td>
                         <td><span class="badge {{ $opname->isVerified() ? 'ok' : 'pending' }}">{{ $opname->isVerified() ? 'Terverifikasi' : 'Belum' }}</span></td>
-                        <td><a class="button secondary" href="{{ route('stock-opnames.receipt', $opname) }}">Bukti</a></td>
+                        <td><x-icon-action :href="route('stock-opnames.receipt', $opname)" label="Lihat bukti opname" icon="receipt" /></td>
                     </tr>
                 @empty
                     <tr><td colspan="8"><div class="empty-state"><strong>Belum ada opname</strong><p>Catatan stock opname akan tampil di sini.</p></div></td></tr>

@@ -63,7 +63,7 @@ class AuthController extends Controller
 
         AuditLog::record('auth.login', 'User login ke aplikasi.');
 
-        return redirect()->intended(route('dashboard'))->with('show_login_summary', true);
+        return redirect()->intended(route('home'))->with('show_login_summary', true);
     }
 
     public function logout(Request $request)

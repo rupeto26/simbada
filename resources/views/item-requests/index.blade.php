@@ -46,7 +46,7 @@
                         <td>{{ $itemRequest->quantity }} {{ $itemRequest->unit }}</td>
                         <td>{{ $itemRequest->user?->name ?? '-' }}</td>
                         <td><span class="badge {{ $itemRequest->status }}">{{ ucfirst($itemRequest->status) }}</span></td>
-                        <td><a class="button secondary compact" href="{{ route('item-requests.show', $itemRequest) }}">Detail</a></td>
+                        <td><x-icon-action :href="route('item-requests.show', $itemRequest)" label="Detail request" icon="detail" /></td>
                     </tr>
                 @empty
                     <tr><td colspan="6"><div class="empty-state"><strong>Belum ada request</strong><p>Request barang baru akan muncul di sini.</p></div></td></tr>

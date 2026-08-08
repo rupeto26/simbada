@@ -52,12 +52,12 @@
                         <td>{{ $category->items_count }}</td>
                         <td><span class="badge {{ $category->is_active ? 'ok' : 'rejected' }}">{{ $category->is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
                         <td class="actions">
-                            <a class="button secondary" href="{{ route('categories.edit', $category) }}">Edit</a>
+                            <x-icon-action :href="route('categories.edit', $category)" label="Edit kategori" icon="edit" variant="edit" />
                             @if ($category->is_active)
                                 <form action="{{ route('categories.destroy', $category) }}" method="post" class="logout-form" onsubmit="return confirm('Nonaktifkan kategori ini? Barang lama tetap menyimpan kategori tersebut.')">
                                     @csrf
                                     @method('DELETE')
-                                    <button class="button danger" type="submit">Nonaktifkan</button>
+                                    <x-icon-action label="Nonaktifkan kategori" icon="disable" variant="danger" type="submit" />
                                 </form>
                             @endif
                         </td>

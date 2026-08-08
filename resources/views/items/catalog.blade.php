@@ -69,12 +69,12 @@
                         <strong>{{ $item->stock }} {{ $item->unit }}</strong>
                     </div>
                     <div class="catalog-actions">
-                        <a class="button secondary" href="{{ route('stock.show', $item) }}">Detail</a>
+                        <x-icon-action :href="route('stock.show', $item)" label="Detail barang" icon="detail" />
                         @if (auth()->user()->canReceiveStock())
-                            <a class="button" href="{{ route('movements.create', ['item_id' => $item->id, 'type' => 'in']) }}">Barang Masuk</a>
+                            <x-icon-action :href="route('movements.create', ['item_id' => $item->id, 'type' => 'in'])" label="Barang masuk" icon="incoming" variant="incoming" />
                         @endif
                         @if (auth()->user()->canUseStock() && $item->stock > 0)
-                            <a class="button" href="{{ route('movements.create', ['item_id' => $item->id, 'type' => 'out']) }}">Barang Keluar</a>
+                            <x-icon-action :href="route('movements.create', ['item_id' => $item->id, 'type' => 'out'])" label="Barang keluar" icon="outgoing" variant="outgoing" />
                         @endif
                     </div>
                 </div>

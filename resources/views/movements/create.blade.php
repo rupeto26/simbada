@@ -13,16 +13,14 @@
                 <select id="item_id" name="item_id" required>
                     <option value="">Pilih barang</option>
                     @foreach ($items as $item)
-                        @php
-                            $stockLabel = $item->code.' - '.$item->name.' (stok '.$item->stock.' '.$item->unit.')';
-                            $purchaseLabel = $item->code.' - '.$item->name.' (stok '.$item->stock.' '.$item->unit.', beli '.($item->purchase_unit ?? $item->unit).'='.($item->purchase_unit_conversion ?? 1).' '.$item->unit.')';
-                        @endphp
                         <option
                             value="{{ $item->id }}"
-                            data-out-label="{{ $stockLabel }}"
-                            data-in-label="{{ $purchaseLabel }}"
+                            data-unit="{{ $item->unit }}"
+                            data-purchase-unit="{{ $item->purchase_unit ?? $item->unit }}"
+                            data-conversion="{{ $item->purchase_unit_conversion ?? 1 }}"
+                            data-stocks='@json($item->locationStocks->pluck('stock', 'location_id'))'
                             @selected(old('item_id', request('item_id')) == $item->id)
-                        >{{ $stockLabel }}</option>
+                        >{{ $item->code }} - {{ $item->name }}</option>
                     @endforeach
                 </select>
             </div>
@@ -46,6 +44,14 @@
                     @endif
                 </select>
             </div>
+        </div>
+        <div id="stock-information" class="selection-information" hidden aria-live="polite">
+            <span>Stok tersedia di lokasi</span>
+            <strong id="available-stock">0</strong>
+        </div>
+        <div id="purchase-information" class="selection-information" hidden aria-live="polite">
+            <span>Satuan barang masuk</span>
+            <strong id="purchase-conversion"></strong>
         </div>
         <div class="row">
             <div>
@@ -74,19 +80,42 @@
         (() => {
             const typeSelect = document.getElementById('type');
             const itemSelect = document.getElementById('item_id');
+            const locationSelect = document.getElementById('location_id');
+            const stockInformation = document.getElementById('stock-information');
+            const availableStock = document.getElementById('available-stock');
+            const purchaseInformation = document.getElementById('purchase-information');
+            const purchaseConversion = document.getElementById('purchase-conversion');
+            const quantityInput = document.getElementById('quantity');
 
-            function updateItemLabels() {
-                const labelKey = typeSelect.value === 'in' ? 'inLabel' : 'outLabel';
+            function updateSelectionInformation() {
+                const option = itemSelect.selectedOptions[0];
+                const hasItem = Boolean(itemSelect.value);
+                const isOut = typeSelect.value === 'out';
 
-                [...itemSelect.options].forEach((option) => {
-                    if (option.dataset[labelKey]) {
-                        option.textContent = option.dataset[labelKey];
-                    }
-                });
+                stockInformation.hidden = !isOut || !hasItem || !locationSelect.value;
+                purchaseInformation.hidden = isOut || !hasItem;
+
+                if (!stockInformation.hidden) {
+                    const stocks = JSON.parse(option.dataset.stocks || '{}');
+                    const stock = Number(stocks[locationSelect.value] ?? 0);
+                    availableStock.textContent = `${stock} ${option.dataset.unit}`;
+                    quantityInput.max = stock;
+                } else {
+                    quantityInput.removeAttribute('max');
+                }
+
+                if (!purchaseInformation.hidden) {
+                    const conversion = Number(option.dataset.conversion || 1);
+                    purchaseConversion.textContent = conversion > 1
+                        ? `1 ${option.dataset.purchaseUnit} = ${conversion} ${option.dataset.unit}`
+                        : option.dataset.purchaseUnit;
+                }
             }
 
-            typeSelect.addEventListener('change', updateItemLabels);
-            updateItemLabels();
+            typeSelect.addEventListener('change', updateSelectionInformation);
+            itemSelect.addEventListener('change', updateSelectionInformation);
+            locationSelect.addEventListener('change', updateSelectionInformation);
+            updateSelectionInformation();
         })();
     </script>
 @endsection

@@ -66,19 +66,19 @@
                             @if ($user->status === 'pending')
                                 <form action="{{ route('users.approve', $user) }}" method="post" class="logout-form">
                                     @csrf
-                                    <button class="button" type="submit">Approve</button>
+                                    <x-icon-action label="Setujui user" icon="approve" variant="incoming" type="submit" />
                                 </form>
                                 <form action="{{ route('users.reject', $user) }}" method="post" class="logout-form">
                                     @csrf
-                                    <button class="button danger" type="submit">Reject</button>
+                                    <x-icon-action label="Tolak user" icon="reject" variant="danger" type="submit" />
                                 </form>
                             @endif
-                            <a class="button secondary" href="{{ route('users.edit', $user) }}">Edit</a>
+                            <x-icon-action :href="route('users.edit', $user)" label="Edit user" icon="edit" variant="edit" />
                             @if ($user->is_active)
                                 <form action="{{ route('users.destroy', $user) }}" method="post" class="logout-form" onsubmit="return confirm('Nonaktifkan user ini? Histori transaksi tetap tersimpan.')">
                                     @csrf
                                     @method('DELETE')
-                                    <button class="button danger" type="submit">Nonaktifkan</button>
+                                    <x-icon-action label="Nonaktifkan user" icon="disable" variant="danger" type="submit" />
                                 </form>
                             @endif
                         </td>

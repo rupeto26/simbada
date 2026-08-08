@@ -53,7 +53,7 @@
         <select id="stock_unit_id" name="stock_unit_id" required>
             <option value="">Pilih satuan</option>
             @foreach ($units as $unit)
-                <option value="{{ $unit->id }}" @selected(old('stock_unit_id', $item->stock_unit_id ?? '') == $unit->id)>{{ $unit->name }} ({{ $unit->symbol }})</option>
+                <option value="{{ $unit->id }}" @selected(old('stock_unit_id', $item->stock_unit_id ?? '') == $unit->id)>{{ $unit->name }} — {{ $unit->symbol }}</option>
             @endforeach
         </select>
     </div>
@@ -62,7 +62,7 @@
         <select id="purchase_unit_id" name="purchase_unit_id" required>
             <option value="">Pilih satuan</option>
             @foreach ($units as $unit)
-                <option value="{{ $unit->id }}" @selected(old('purchase_unit_id', $item->purchase_unit_id ?? $item->stock_unit_id ?? '') == $unit->id)>{{ $unit->name }} ({{ $unit->symbol }})</option>
+                <option value="{{ $unit->id }}" @selected(old('purchase_unit_id', $item->purchase_unit_id ?? $item->stock_unit_id ?? '') == $unit->id)>{{ $unit->name }} — {{ $unit->symbol }}</option>
             @endforeach
         </select>
     </div>

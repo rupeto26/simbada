@@ -168,6 +168,75 @@ const savedTheme = localStorage.getItem('simba-theme');
 
         document.querySelectorAll('select').forEach(initializeSearchableSelect);
 
+        const globalTooltip = document.createElement('div');
+        globalTooltip.className = 'global-tooltip';
+        globalTooltip.setAttribute('role', 'tooltip');
+        globalTooltip.hidden = true;
+        document.body.appendChild(globalTooltip);
+        let activeTooltipTrigger = null;
+
+        function showGlobalTooltip(trigger) {
+            const label = trigger.dataset.tooltip;
+            if (!label) return;
+
+            if (activeTooltipTrigger && activeTooltipTrigger !== trigger) {
+                hideGlobalTooltip(activeTooltipTrigger);
+            }
+            activeTooltipTrigger = trigger;
+            if (trigger.dataset.tooltipTitle === undefined) {
+                trigger.dataset.tooltipTitle = trigger.getAttribute('title') || '';
+            }
+            trigger.removeAttribute('title');
+            globalTooltip.textContent = label;
+            globalTooltip.hidden = false;
+
+            const triggerRect = trigger.getBoundingClientRect();
+            const tooltipRect = globalTooltip.getBoundingClientRect();
+            const viewportPadding = 8;
+            let top = triggerRect.top - tooltipRect.height - 9;
+
+            if (top < viewportPadding) {
+                top = triggerRect.bottom + 9;
+            }
+
+            const centeredLeft = triggerRect.left + (triggerRect.width - tooltipRect.width) / 2;
+            const left = Math.min(
+                window.innerWidth - tooltipRect.width - viewportPadding,
+                Math.max(viewportPadding, centeredLeft)
+            );
+
+            globalTooltip.style.left = `${left}px`;
+            globalTooltip.style.top = `${top}px`;
+        }
+
+        function hideGlobalTooltip(trigger = activeTooltipTrigger) {
+            if (trigger?.dataset.tooltipTitle !== undefined) {
+                if (trigger.dataset.tooltipTitle) trigger.title = trigger.dataset.tooltipTitle;
+                delete trigger.dataset.tooltipTitle;
+            }
+            globalTooltip.hidden = true;
+            activeTooltipTrigger = null;
+        }
+
+        document.addEventListener('pointerover', function (event) {
+            const trigger = event.target.closest('[data-tooltip]');
+            if (trigger && !trigger.contains(event.relatedTarget)) showGlobalTooltip(trigger);
+        });
+        document.addEventListener('pointerout', function (event) {
+            const trigger = event.target.closest('[data-tooltip]');
+            if (trigger && !trigger.contains(event.relatedTarget)) hideGlobalTooltip(trigger);
+        });
+        document.addEventListener('focusin', function (event) {
+            const trigger = event.target.closest('[data-tooltip]');
+            if (trigger) showGlobalTooltip(trigger);
+        });
+        document.addEventListener('focusout', function (event) {
+            const trigger = event.target.closest('[data-tooltip]');
+            if (trigger) hideGlobalTooltip(trigger);
+        });
+        window.addEventListener('scroll', () => hideGlobalTooltip(), true);
+        window.addEventListener('resize', () => hideGlobalTooltip());
+
         document.addEventListener('click', function (event) {
             document.querySelectorAll('.searchable-select.open').forEach(function (wrapper) {
                 if (!wrapper.contains(event.target)) {

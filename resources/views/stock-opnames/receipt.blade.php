@@ -31,7 +31,15 @@
                 <tr><th>Lokasi/Unit Kerja</th><td>{{ $opname->location?->name ?? $opname->item?->location?->name ?? '-' }}</td></tr>
                 <tr><th>Stok Sistem</th><td>{{ $opname->system_stock }} {{ $opname->item?->unit }}</td></tr>
                 <tr><th>Stok Aktual</th><td>{{ $opname->actual_stock }} {{ $opname->item?->unit }}</td></tr>
-                <tr><th>Verifikator</th><td>{{ $opname->verifier?->name ?? '-' }} @if($opname->verified_at) ({{ $opname->verified_at->format('d M Y H:i') }}) @endif</td></tr>
+                <tr>
+                    <th>Verifikator</th>
+                    <td>
+                        <strong>{{ $opname->verifier?->name ?? '-' }}</strong>
+                        @if ($opname->verified_at)
+                            <span class="table-cell-meta">Waktu verifikasi: {{ $opname->verified_at->format('d M Y H:i') }} WIB</span>
+                        @endif
+                    </td>
+                </tr>
                 <tr><th>Catatan</th><td>{{ $opname->notes ?? '-' }}</td></tr>
             </tbody>
         </table>

@@ -18,7 +18,7 @@ class ExampleTest extends TestCase
     public function test_the_application_returns_a_successful_response(): void
     {
         $user = User::factory()->create(['role' => 'admin']);
-        $response = $this->actingAs($user)->get('/');
+        $response = $this->actingAs($user)->get(route('dashboard'));
 
         $response->assertStatus(200);
         $response->assertSee('SIMBADA-SKP');
@@ -324,10 +324,14 @@ class ExampleTest extends TestCase
             'movement_date' => now()->toDateString(),
         ]);
 
-        $this->actingAs($admin)->get('/')->assertOk()->assertSee('Tren Transaksi')->assertSee('Tambah Stok')->assertDontSee('Analitik Gudang');
+        $this->actingAs($admin)->get('/')->assertRedirect(route('dashboard'));
+        $this->actingAs($pengelola)->get('/')->assertRedirect(route('stock.index', ['sort' => 'lowest']));
+        $this->actingAs($pengguna)->get('/')->assertRedirect(route('catalog.index'));
+
+        $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('Tren Transaksi')->assertSee('Tambah Stok')->assertDontSee('Analitik Gudang');
         $this->actingAs($admin)->get('/reports')->assertOk()->assertSee('Top User Barang Keluar')->assertSee('Top User Barang Masuk');
-        $this->actingAs($pengelola)->get('/')->assertOk()->assertDontSee('Top Barang Keluar')->assertSee('Tren Transaksi');
-        $this->actingAs($pengguna)->get('/')->assertOk()->assertDontSee('Barang Stok Rendah')->assertSee('Aktivitas Saya');
+        $this->actingAs($pengelola)->get(route('dashboard'))->assertOk()->assertDontSee('Top Barang Keluar')->assertSee('Tren Transaksi');
+        $this->actingAs($pengguna)->get(route('dashboard'))->assertOk()->assertDontSee('Barang Stok Rendah')->assertSee('Aktivitas Saya');
 
         $this->actingAs($admin)->get(route('movements.index', ['item_id' => $item->id, 'type' => 'out']))->assertOk()->assertSee('Barang Role');
         $this->actingAs($pengelola)->get(route('movements.index', ['type' => 'out']))->assertOk()->assertDontSee('Keluar</span>', false);

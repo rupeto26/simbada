@@ -13,7 +13,7 @@
 <body class="{{ request()->routeIs('movements.receipt') ? 'receipt-page' : '' }}">
     <header>
         <div class="topbar">
-            <a class="brand" href="{{ route('dashboard') }}" aria-label="Ke dashboard SIMBADA-SKP">
+            <a class="brand" href="{{ route('home') }}" aria-label="Ke beranda SIMBADA-SKP">
                 <div class="brand-mark">
                     <img src="/icons/simba-logo.png" alt="Logo SIMBADA-SKP">
                 </div>
@@ -52,18 +52,17 @@
                 <input id="menu-toggle" class="menu-toggle" type="checkbox">
                 <label for="menu-toggle" class="menu-button">Menu</label>
                 <nav class="main-menu">
-                    <a class="menu-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}"><svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M4 13h6V4H4v9Zm10 7h6V4h-6v16ZM4 20h6v-4H4v4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Beranda</a>
+                    <a class="menu-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}"><svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M4 13h6V4H4v9Zm10 7h6V4h-6v16ZM4 20h6v-4H4v4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Dashboard</a>
                     @if (auth()->user()?->canReceiveStock() || auth()->user()?->canUseStock())
                         <a class="button" href="{{ route('movements.create') }}"><svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>Catat Transaksi</a>
                     @endif
                     <details class="nav-dropdown">
-                        <summary class="menu-link {{ request()->routeIs('catalog.*') || request()->routeIs('stock.*') || request()->routeIs('movements.index') || request()->routeIs('notifications.*') || request()->routeIs('stock-opnames.*') || request()->routeIs('reports.*') ? 'active' : '' }}">Operasional @if ($notificationCount)<span class="nav-badge">{{ $notificationCount }}</span>@endif</summary>
+                        <summary class="menu-link {{ request()->routeIs('catalog.*') || request()->routeIs('stock.*') || request()->routeIs('movements.index') || request()->routeIs('stock-opnames.*') || request()->routeIs('reports.*') ? 'active' : '' }}">Operasional</summary>
                         <div class="nav-panel">
                             <a class="menu-link {{ request()->routeIs('catalog.*') ? 'active' : '' }}" href="{{ route('catalog.index') }}">Katalog Barang</a>
                             <a class="menu-link {{ request()->routeIs('stock.*') ? 'active' : '' }}" href="{{ route('stock.index') }}">Stok Barang</a>
                             <a class="menu-link {{ request()->routeIs('movements.index') ? 'active' : '' }}" href="{{ route('movements.index') }}">Histori Transaksi @if ($pendingMovementCount)<span class="nav-badge">{{ $pendingMovementCount }}</span>@endif</a>
                             <a class="menu-link {{ request()->routeIs('item-requests.*') ? 'active' : '' }}" href="{{ route('item-requests.index') }}">Request Barang @if ($pendingItemRequestCount)<span class="nav-badge">{{ $pendingItemRequestCount }}</span>@endif</a>
-                            <a class="menu-link {{ request()->routeIs('notifications.*') ? 'active' : '' }}" href="{{ route('notifications.index') }}">Notifikasi @if ($notificationCount)<span class="nav-badge">{{ $notificationCount }}</span>@endif</a>
                             @if (auth()->user()?->isAdmin() || auth()->user()?->isPengelola())
                                 <a class="menu-link {{ request()->routeIs('stock-opnames.*') ? 'active' : '' }}" href="{{ route('stock-opnames.index') }}">Stock Opname</a>
                                 <a class="menu-link {{ request()->routeIs('reports.*') ? 'active' : '' }}" href="{{ route('reports.index') }}">Laporan</a>
@@ -88,6 +87,12 @@
                     @endif
                 </nav>
                 <div class="profile-menu">
+                    <a class="notification-bell {{ request()->routeIs('notifications.*') ? 'active' : '' }}" href="{{ route('notifications.index') }}" aria-label="Notifikasi{{ $notificationCount ? ': '.$notificationCount : '' }}" title="Notifikasi">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        @if ($notificationCount)
+                            <span>{{ $notificationCount > 99 ? '99+' : $notificationCount }}</span>
+                        @endif
+                    </a>
                     <details class="profile-dropdown">
                         <summary class="profile-card">
                             @include('components.role-avatar', ['role' => auth()->user()->role])
@@ -144,7 +149,7 @@
         @auth
             @unless (request()->routeIs('dashboard'))
                 <div class="back-row no-print">
-                    <button class="button secondary compact" type="button" onclick="window.history.length > 1 ? window.history.back() : window.location.href='{{ route('dashboard') }}'">Kembali</button>
+                    <button class="button secondary compact" type="button" onclick="window.history.length > 1 ? window.history.back() : window.location.href='{{ route('home') }}'">Kembali</button>
                 </div>
             @endunless
         @endauth

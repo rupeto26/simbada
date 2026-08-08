@@ -14,18 +14,6 @@ class DashboardController extends Controller
     {
         $user = request()->user();
 
-        if ($user->isVerifikator()) {
-            return redirect()->route('movements.index');
-        }
-
-        if ($user->isPengelola()) {
-            return redirect()->route('stock.index', ['sort' => 'lowest']);
-        }
-
-        if ($user->isPengguna()) {
-            return redirect()->route('catalog.index');
-        }
-
         $categoryId = request('category_id');
         $itemId = request('item_id');
         $trendType = request()->has('type')

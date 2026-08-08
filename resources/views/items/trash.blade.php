@@ -19,12 +19,12 @@
                         <td class="actions">
                             <form action="{{ route('items.restore', $item->id) }}" method="post" class="logout-form">
                                 @csrf
-                                <button class="button" type="submit">Restore</button>
+                                <x-icon-action label="Pulihkan barang" icon="restore" variant="incoming" type="submit" />
                             </form>
                             <form action="{{ route('items.force-delete', $item->id) }}" method="post" class="logout-form" onsubmit="return confirm('Hapus permanen barang ini?')">
                                 @csrf
                                 @method('DELETE')
-                                <button class="button danger" type="submit">Hapus Permanen</button>
+                                <x-icon-action label="Hapus barang permanen" icon="delete" variant="danger" type="submit" />
                             </form>
                         </td>
                     </tr>

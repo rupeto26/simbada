@@ -44,7 +44,7 @@ class StockMovementController extends Controller
                 ->latest()
                 ->paginate(12)
                 ->withQueryString(),
-            'items' => Item::where('is_active', true)->orderBy('name')->get(),
+            'items' => Item::with('locationStocks')->where('is_active', true)->orderBy('name')->get(),
             'locations' => Location::where('is_active', true)->orderBy('name')->get(),
             'users' => $user->isAdmin() ? User::where('is_active', true)->orderBy('name')->get() : collect(),
         ]);
@@ -114,10 +114,11 @@ class StockMovementController extends Controller
                 ->first();
 
             if (! $itemStock) {
+                $initialStock = ItemStock::where('item_id', $item->id)->exists() ? 0 : (int) $item->stock;
                 $itemStock = ItemStock::create([
                     'item_id' => $item->id,
                     'location_id' => $data['location_id'],
-                    'stock' => (int) $item->stock,
+                    'stock' => $initialStock,
                 ]);
             }
 
@@ -185,10 +186,11 @@ class StockMovementController extends Controller
                 ->lockForUpdate()
                 ->first();
             if (! $itemStock) {
+                $initialStock = ItemStock::where('item_id', $item->id)->exists() ? 0 : (int) $item->stock;
                 $itemStock = ItemStock::create([
                     'item_id' => $item->id,
                     'location_id' => $locationId,
-                    'stock' => (int) $item->stock,
+                    'stock' => $initialStock,
                 ]);
             }
             $stockAfter = $itemStock->stock - $movement->quantity;

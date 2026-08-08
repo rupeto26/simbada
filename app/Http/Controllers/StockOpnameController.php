@@ -26,7 +26,7 @@ class StockOpnameController extends Controller
     public function create()
     {
         return view('stock-opnames.create', [
-            'items' => Item::where('is_active', true)->orderBy('name')->get(),
+            'items' => Item::with('locationStocks')->where('is_active', true)->orderBy('name')->get(),
             'locations' => Location::where('is_active', true)->orderBy('name')->get(),
         ]);
     }
@@ -51,10 +51,11 @@ class StockOpnameController extends Controller
                 ->first();
 
             if (! $itemStock) {
+                $initialStock = ItemStock::where('item_id', $item->id)->exists() ? 0 : (int) $item->stock;
                 $itemStock = ItemStock::create([
                     'item_id' => $item->id,
                     'location_id' => $data['location_id'],
-                    'stock' => (int) $item->stock,
+                    'stock' => $initialStock,
                 ]);
             }
 

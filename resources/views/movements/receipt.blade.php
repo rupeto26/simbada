@@ -42,7 +42,13 @@
             <div><span>Kategori</span><strong>{{ $movement->item?->category?->name ?? '-' }}</strong></div>
             <div><span>Lokasi/Unit Kerja</span><strong>{{ $movement->location?->name ?? $movement->item?->location?->name ?? '-' }}</strong></div>
             <div><span>Jumlah Input</span><strong>{{ $movement->input_quantity ?? $movement->quantity }} {{ $movement->input_unit ?? $movement->item?->unit }}</strong></div>
-            <div><span>Jumlah Stok</span><strong>{{ $movement->quantity }} {{ $movement->item?->unit }}@if (($movement->unit_conversion ?? 1) > 1) ({{ $movement->input_quantity }} × {{ $movement->unit_conversion }})@endif</strong></div>
+            <div>
+                <span>Jumlah Stok</span>
+                <strong>{{ $movement->quantity }} {{ $movement->item?->unit }}</strong>
+                @if (($movement->unit_conversion ?? 1) > 1)
+                    <small class="table-cell-meta">Konversi: {{ $movement->input_quantity }} {{ $movement->input_unit }} × {{ $movement->unit_conversion }}</small>
+                @endif
+            </div>
             <div><span>Perubahan Stok Lokasi</span><strong>{{ $movement->stock_before }} → {{ $movement->stock_after }}</strong></div>
             <div><span>Petugas</span><strong>{{ $movement->user?->name ?? '-' }}</strong></div>
             <div><span>Approver</span><strong>{{ $movement->approver?->name ?? '-' }}</strong></div>

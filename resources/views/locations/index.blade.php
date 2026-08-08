@@ -41,12 +41,12 @@
                         <td>{{ $location->items_count }}</td>
                         <td><span class="badge {{ $location->is_active ? 'ok' : 'rejected' }}">{{ $location->is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
                         <td class="actions">
-                            <a class="button secondary" href="{{ route('locations.edit', $location) }}">Edit</a>
+                            <x-icon-action :href="route('locations.edit', $location)" label="Edit lokasi" icon="edit" variant="edit" />
                             @if ($location->is_active)
                                 <form action="{{ route('locations.destroy', $location) }}" method="post" class="logout-form" onsubmit="return confirm('Nonaktifkan lokasi ini? Barang lama tetap menyimpan lokasi tersebut.')">
                                     @csrf
                                     @method('DELETE')
-                                    <button class="button danger" type="submit">Nonaktifkan</button>
+                                    <x-icon-action label="Nonaktifkan lokasi" icon="disable" variant="danger" type="submit" />
                                 </form>
                             @endif
                         </td>

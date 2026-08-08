@@ -13,7 +13,7 @@
                 <select id="item_id" name="item_id" required>
                     <option value="">Pilih barang</option>
                     @foreach ($items as $item)
-                        <option value="{{ $item->id }}" @selected(old('item_id') == $item->id)>{{ $item->code }} - {{ $item->name }} (stok {{ $item->stock }})</option>
+                        <option value="{{ $item->id }}" data-unit="{{ $item->unit }}" data-stocks='@json($item->locationStocks->pluck('stock', 'location_id'))' @selected(old('item_id') == $item->id)>{{ $item->code }} - {{ $item->name }}</option>
                     @endforeach
                 </select>
             </div>
@@ -35,6 +35,10 @@
                 <input id="actual_stock" name="actual_stock" type="number" min="0" value="{{ old('actual_stock', 0) }}" required>
             </div>
         </div>
+        <div id="stock-information" class="selection-information" hidden aria-live="polite">
+            <span>Stok sistem di lokasi</span>
+            <strong id="system-stock">0</strong>
+        </div>
         <label style="display: flex; gap: 8px; align-items: center; font-weight: 600;">
             <input name="apply_adjustment" type="checkbox" value="1" style="width: auto;" @checked(old('apply_adjustment'))>
             Terapkan penyesuaian ke stok sistem
@@ -45,4 +49,27 @@
             <button class="button" type="submit">Simpan Opname</button>
         </div>
     </form>
+
+    <script>
+        (() => {
+            const itemSelect = document.getElementById('item_id');
+            const locationSelect = document.getElementById('location_id');
+            const information = document.getElementById('stock-information');
+            const systemStock = document.getElementById('system-stock');
+
+            function updateSystemStock() {
+                const option = itemSelect.selectedOptions[0];
+                information.hidden = !itemSelect.value || !locationSelect.value;
+
+                if (!information.hidden) {
+                    const stocks = JSON.parse(option.dataset.stocks || '{}');
+                    systemStock.textContent = `${stocks[locationSelect.value] ?? 0} ${option.dataset.unit}`;
+                }
+            }
+
+            itemSelect.addEventListener('change', updateSystemStock);
+            locationSelect.addEventListener('change', updateSystemStock);
+            updateSystemStock();
+        })();
+    </script>
 @endsection
