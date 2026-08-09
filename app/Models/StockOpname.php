@@ -19,6 +19,8 @@ class StockOpname extends Model
         'apply_adjustment',
         'notes',
         'verification_token',
+        'document_hash',
+        'document_issued_at',
         'verified_by',
         'verified_at',
     ];
@@ -29,6 +31,7 @@ class StockOpname extends Model
             'opname_date' => 'date',
             'apply_adjustment' => 'boolean',
             'verified_at' => 'datetime',
+            'document_issued_at' => 'datetime',
         ];
     }
 
@@ -82,6 +85,10 @@ class StockOpname extends Model
                 if ($updated === 1) {
                     $this->document_number = $candidate;
 
+                    if (filled($this->document_hash)) {
+                        $this->issueDocumentSignature();
+                    }
+
                     return $candidate;
                 }
 
@@ -126,5 +133,54 @@ class StockOpname extends Model
         }
 
         return $suffix;
+    }
+
+    public function issueDocumentSignature(): void
+    {
+        $this->refresh();
+
+        $this->forceFill([
+            'document_hash' => $this->calculateDocumentHash(),
+            'document_issued_at' => now(),
+        ])->saveQuietly();
+    }
+
+    public function hasValidDocumentSignature(): bool
+    {
+        return filled($this->document_hash)
+            && hash_equals($this->document_hash, $this->calculateDocumentHash());
+    }
+
+    public function documentFingerprint(): string
+    {
+        if (blank($this->document_hash)) {
+            return '-';
+        }
+
+        return implode('-', str_split(strtoupper(substr($this->document_hash, 0, 24)), 6));
+    }
+
+    private function calculateDocumentHash(): string
+    {
+        $payload = [
+            'id' => $this->getKey(),
+            'token' => $this->verification_token,
+            'document_number' => $this->document_number,
+            'item_id' => $this->item_id,
+            'location_id' => $this->location_id,
+            'user_id' => $this->user_id,
+            'opname_date' => $this->opname_date?->format('Y-m-d'),
+            'system_stock' => $this->system_stock,
+            'actual_stock' => $this->actual_stock,
+            'difference' => $this->difference,
+            'apply_adjustment' => $this->apply_adjustment,
+            'notes' => $this->notes,
+        ];
+
+        return hash_hmac(
+            'sha256',
+            json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            (string) config('documents.signing_key')
+        );
     }
 }

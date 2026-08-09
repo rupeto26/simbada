@@ -61,9 +61,9 @@ class ItemRequestController extends Controller
             'status' => 'pending',
         ]);
 
-        AuditLog::record('item-request.create', 'Request barang dibuat: '.$itemRequest->requested_name, $itemRequest);
+        AuditLog::record('item-request.create', 'Pengajuan barang dibuat: '.$itemRequest->requested_name, $itemRequest);
 
-        return redirect()->route('item-requests.show', $itemRequest)->with('success', 'Request barang berhasil dikirim.');
+        return redirect()->route('item-requests.show', $itemRequest)->with('success', 'Pengajuan barang berhasil dikirim.');
     }
 
     public function show(ItemRequest $itemRequest)
@@ -90,7 +90,7 @@ class ItemRequestController extends Controller
             'status' => ['required', Rule::in($allowedTransitions[$itemRequest->status] ?? [])],
             'admin_notes' => ['nullable', 'string', 'max:1000'],
         ], [
-            'status.in' => 'Status request tidak dapat diubah ke pilihan tersebut.',
+            'status.in' => 'Status pengajuan tidak dapat diubah ke pilihan tersebut.',
         ]);
 
         $notesOnly = $data['status'] === $itemRequest->status;
@@ -101,14 +101,14 @@ class ItemRequestController extends Controller
         ]);
 
         AuditLog::record($notesOnly ? 'item-request.note' : 'item-request.review', $notesOnly
-            ? 'Catatan request barang diperbarui: '.$itemRequest->requested_name
-            : 'Status request barang diperbarui: '.$itemRequest->requested_name, $itemRequest, [
+            ? 'Catatan pengajuan barang diperbarui: '.$itemRequest->requested_name
+            : 'Status pengajuan barang diperbarui: '.$itemRequest->requested_name, $itemRequest, [
             'status' => $data['status'],
         ]);
 
         return back()->with('success', $notesOnly
             ? 'Catatan tindak lanjut berhasil disimpan.'
-            : 'Status request barang berhasil diperbarui.');
+            : 'Status pengajuan barang berhasil diperbarui.');
     }
 
     private function authorizeView(ItemRequest $itemRequest): void

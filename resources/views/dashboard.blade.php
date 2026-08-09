@@ -16,7 +16,7 @@
         </div>
         <div class="actions">
             @if ($user->isAdmin() || $user->isVerifikator())
-                <a class="button secondary" href="{{ route('verify.scan') }}">Scan Verifikasi</a>
+                <a class="button secondary" href="{{ route('verify.scan') }}"><x-button-icon icon="scan" />Scan Verifikasi</a>
             @endif
             @unless ($user->isVerifikator())
                 <a class="button" href="{{ route('movements.create') }}">Catat Transaksi</a>
@@ -104,7 +104,7 @@
                     <p class="muted">Gunakan filter untuk membaca pola berdasarkan kategori dan tipe transaksi.</p>
                 </div>
                 <div class="actions">
-                    <a class="button secondary compact" href="{{ route('reports.show', array_merge(['report' => 'trend'], $trendReportQuery)) }}">Detail</a>
+                    <x-icon-action :href="route('reports.show', array_merge(['report' => 'trend'], $trendReportQuery))" label="Lihat detail tren transaksi" icon="detail" />
                     @if (! $selectedType || $selectedType === 'in')
                         <span class="badge in">Masuk</span>
                     @endif
@@ -141,7 +141,7 @@
                         <h3>{{ $selectedAnalysis === 'frequency' ? 'Barang Paling Sering Digunakan' : 'Barang Paling Banyak Digunakan' }}</h3>
                         <p class="muted">Diurutkan berdasarkan {{ $selectedAnalysis === 'frequency' ? 'frekuensi transaksi' : 'jumlah barang keluar' }}.</p>
                     </div>
-                    <a class="button secondary compact" href="{{ route('reports.show', ['report' => 'top-items-out', 'analysis' => $selectedAnalysis]) }}">Detail</a>
+                    <x-icon-action :href="route('reports.show', ['report' => 'top-items-out', 'analysis' => $selectedAnalysis])" label="Lihat detail barang keluar" icon="detail" />
                 </div>
                 <div class="dashboard-table-scroll">
                     <table class="compact-table">
@@ -167,7 +167,7 @@
                         <h3>{{ $selectedAnalysis === 'frequency' ? 'Barang Paling Sering Masuk' : 'Barang Masuk Terbesar' }}</h3>
                         <p class="muted">Diurutkan berdasarkan {{ $selectedAnalysis === 'frequency' ? 'frekuensi transaksi' : 'jumlah barang masuk' }}.</p>
                     </div>
-                    <a class="button secondary compact" href="{{ route('reports.show', ['report' => 'top-items-in', 'analysis' => $selectedAnalysis]) }}">Detail</a>
+                    <x-icon-action :href="route('reports.show', ['report' => 'top-items-in', 'analysis' => $selectedAnalysis])" label="Lihat detail barang masuk" icon="detail" />
                 </div>
                 <div class="dashboard-table-scroll">
                 <table class="compact-table">
@@ -194,7 +194,7 @@
                         <p class="muted">Membantu menentukan prioritas restok.</p>
                     </div>
                     <div class="actions">
-                        <a class="button secondary compact" href="{{ route('reports.show', 'low-stock') }}">Detail</a>
+                        <x-icon-action :href="route('reports.show', 'low-stock')" label="Lihat detail stok rendah" icon="detail" />
                         <a class="button secondary compact" href="{{ route($user->isAdmin() ? 'items.index' : 'stock.index', ['status' => 'low']) }}">Tambah Stok</a>
                     </div>
                 </div>
@@ -228,7 +228,7 @@
                         <h3>Verifikasi Cepat</h3>
                         <p class="muted">Scan QR bukti transaksi atau opname untuk validasi pengambilan barang.</p>
                     </div>
-                    <a class="button compact" href="{{ route('verify.scan') }}">Buka Scanner</a>
+                    <a class="button compact" href="{{ route('verify.scan') }}"><x-button-icon icon="scan" />Buka Scanner</a>
                 </div>
             </section>
             <section class="card">
@@ -252,14 +252,14 @@
                 <p class="muted">{{ $user->isPengguna() ? 'Riwayat transaksi yang terakhir Anda lakukan.' : 'Ringkasan transaksi masuk dan keluar paling baru.' }}</p>
             </div>
             @if ($user->isAdmin() || $user->isPengelola())
-                <a class="button secondary compact" href="{{ route('reports.show', 'movements') }}">Detail</a>
+                <x-icon-action :href="route('reports.show', 'movements')" label="Lihat detail transaksi terbaru" icon="detail" />
             @else
-                <a class="button secondary compact" href="{{ route('movements.index') }}">Detail</a>
+                <x-icon-action :href="route('movements.index')" label="Lihat detail aktivitas" icon="detail" />
             @endif
         </div>
         <div class="dashboard-table-scroll">
             <table class="readable-table dashboard-history-table">
-                <thead><tr><th>Tanggal</th><th>Barang</th><th>Tipe</th><th>Status</th><th>Jumlah</th><th>Stok Akhir</th><th>User</th></tr></thead>
+                <thead><tr><th>Tanggal</th><th>Barang</th><th>Tipe</th><th>Status</th><th>Jumlah</th><th>Stok Akhir</th><th>Pengguna</th></tr></thead>
                 <tbody>
                     @forelse ($recentMovements as $movement)
                         <tr>

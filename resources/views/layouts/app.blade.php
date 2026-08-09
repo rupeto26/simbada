@@ -70,9 +70,9 @@
                             <a class="menu-link {{ request()->routeIs('catalog.*') ? 'active' : '' }}" href="{{ route('catalog.index') }}">Katalog Barang</a>
                             <a class="menu-link {{ request()->routeIs('stock.*') ? 'active' : '' }}" href="{{ route('stock.index') }}">Stok Barang</a>
                             <a class="menu-link {{ request()->routeIs('movements.index') ? 'active' : '' }}" href="{{ route('movements.index') }}">Histori Transaksi @if ($pendingMovementCount)<span class="nav-badge">{{ $pendingMovementCount }}</span>@endif</a>
-                            <a class="menu-link {{ request()->routeIs('item-requests.*') ? 'active' : '' }}" href="{{ route('item-requests.index') }}">Request Barang @if ($pendingItemRequestCount)<span class="nav-badge">{{ $pendingItemRequestCount }}</span>@endif</a>
+                            <a class="menu-link {{ request()->routeIs('item-requests.*') ? 'active' : '' }}" href="{{ route('item-requests.index') }}">Pengajuan Barang @if ($pendingItemRequestCount)<span class="nav-badge">{{ $pendingItemRequestCount }}</span>@endif</a>
                             @if (auth()->user()?->isAdmin() || auth()->user()?->isPengelola())
-                                <a class="menu-link {{ request()->routeIs('stock-opnames.*') ? 'active' : '' }}" href="{{ route('stock-opnames.index') }}">Stock Opname</a>
+                                <a class="menu-link {{ request()->routeIs('stock-opnames.*') ? 'active' : '' }}" href="{{ route('stock-opnames.index') }}">Stok Opname</a>
                                 <a class="menu-link {{ request()->routeIs('reports.*') ? 'active' : '' }}" href="{{ route('reports.index') }}">Laporan</a>
                             @endif
                             @if (auth()->user()?->canVerifyStockActivity())
@@ -88,7 +88,8 @@
                                 <a class="menu-link {{ request()->routeIs('categories.*') ? 'active' : '' }}" href="{{ route('categories.index') }}">Kategori</a>
                                 <a class="menu-link {{ request()->routeIs('locations.*') ? 'active' : '' }}" href="{{ route('locations.index') }}">Lokasi</a>
                                 <a class="menu-link {{ request()->routeIs('units.*') ? 'active' : '' }}" href="{{ route('units.index') }}">Satuan</a>
-                                <a class="menu-link {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}">User @if ($pendingUserCount)<span class="nav-badge">{{ $pendingUserCount }}</span>@endif</a>
+                                <a class="menu-link {{ request()->routeIs('data-exchange.*', 'reference-imports.*', 'items.import.*') ? 'active' : '' }}" href="{{ route('data-exchange.index') }}">Impor &amp; Ekspor</a>
+                                <a class="menu-link {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}">Pengguna @if ($pendingUserCount)<span class="nav-badge">{{ $pendingUserCount }}</span>@endif</a>
                                 <a class="menu-link {{ request()->routeIs('audit-logs.*') ? 'active' : '' }}" href="{{ route('audit-logs.index') }}">Audit Log</a>
                             </div>
                         </details>
@@ -137,7 +138,7 @@
                             <div class="profile-panel-actions">
                                 <a class="button" href="{{ route('profile.edit') }}">Edit Profil</a>
                                 @if (auth()->user()->isAdmin() && ! app()->environment('production'))
-                                    <a class="button secondary" href="{{ route('backup.sqlite') }}">Backup SQLite</a>
+                                    <a class="button secondary" href="{{ route('backup.sqlite') }}"><x-button-icon icon="database" />Backup SQLite</a>
                                 @endif
                                 <form action="{{ route('logout') }}" method="post" class="logout-form">
                                     @csrf
@@ -174,13 +175,6 @@
         @if ($errors->any())
             <div class="alert error">{{ $errors->first() }}</div>
         @endif
-        @auth
-            @unless (request()->routeIs('dashboard'))
-                <div class="back-row no-print">
-                    <button class="button secondary compact" type="button" onclick="window.history.length > 1 ? window.history.back() : window.location.href='{{ route('home') }}'">Kembali</button>
-                </div>
-            @endunless
-        @endauth
         @yield('content')
     </main>
     @auth

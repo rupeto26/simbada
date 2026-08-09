@@ -2,9 +2,9 @@
 
 @section('content')
     <div class="page-head">
-        <h2>Lokasi Gudang</h2>
+        <div><h2>Lokasi</h2><p class="muted page-subtitle">Kelola lokasi penyimpanan dan unit kerja.</p></div>
         <div class="actions">
-            <a class="button secondary" href="{{ route('locations.reference') }}">Download Referensi</a>
+            <a class="button secondary" href="{{ route('data-exchange.index', ['focus' => 'locations']) }}">Impor & Ekspor</a>
             <a class="button" href="{{ route('locations.create') }}">Tambah Lokasi</a>
         </div>
     </div>
@@ -55,7 +55,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="muted">Belum ada lokasi.</td></tr>
+                    <tr><td colspan="5"><div class="empty-state"><strong>Belum ada lokasi</strong><p>Tambahkan lokasi agar stok dapat dicatat per tempat penyimpanan.</p></div></td></tr>
                 @endforelse
             </tbody>
         </table>

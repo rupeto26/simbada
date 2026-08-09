@@ -9,8 +9,9 @@
             <p class="muted receipt-subtitle">Bukti lengkap untuk pemeriksaan dan verifikasi barang.</p>
         </div>
         <div class="actions">
-            <a class="button secondary" href="{{ $verificationUrl }}">Validasi QR</a>
-            <button class="button" type="button" onclick="window.print()">Cetak Tiket</button>
+            <a class="button secondary" href="{{ route('movements.index') }}">Kembali</a>
+            <a class="button secondary" href="{{ $verificationUrl }}"><x-button-icon icon="scan" />Validasi QR</a>
+            <button class="button" type="button" onclick="window.print()"><x-button-icon icon="print" />Cetak Tiket</button>
         </div>
     </div>
 
@@ -113,6 +114,6 @@
             <div class="boarding-qr">{!! $qrSvg !!}</div>
             <div><small>PINDAI UNTUK PERIKSA</small><strong>VALIDASI BARANG</strong><span>Tunjukkan tiket ini kepada verifikator</span></div>
         </section>
-        <footer>SIMBADA-SKP · Dicetak {{ now()->format('d/m/Y H:i') }}</footer>
+        <footer>SIMBADA-SKP &middot; Dicetak {{ now()->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</footer>
     </article>
 @endsection

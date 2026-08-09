@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Item;
+use App\Models\Location;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Http\Controllers\ReportController;
@@ -122,7 +123,7 @@ class ExampleTest extends TestCase
         $this->actingAs($admin)
             ->get('/notifications')
             ->assertOk()
-            ->assertSee('Request Barang Pending');
+            ->assertSee('Pengajuan Menunggu');
     }
 
     public function test_approved_item_request_cannot_be_rejected(): void
@@ -174,21 +175,56 @@ class ExampleTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
 
-        $this->actingAs($admin)->get('/users')->assertOk()->assertSee('Manajemen User');
+        $this->actingAs($admin)->get('/users')->assertOk()->assertSee('Manajemen Pengguna');
         $this->actingAs($admin)->get('/reports')->assertOk()->assertSee('Laporan');
         $this->actingAs($admin)->get('/items/create')->assertOk()->assertSee('Tambah Barang');
         $this->actingAs($admin)->get('/categories')->assertOk()->assertSee('Kategori Barang');
-        $this->actingAs($admin)->get('/locations')->assertOk()->assertSee('Lokasi Gudang');
+        $this->actingAs($admin)->get('/locations')->assertOk()->assertSee('Lokasi');
         $this->actingAs($admin)->get('/profile')->assertOk()->assertSee('Profil Saya');
         $this->actingAs($admin)->get('/audit-logs')->assertOk()->assertSee('Audit Log');
         $this->actingAs($admin)->get(route('audit-logs.excel'))->assertOk();
         $this->actingAs($admin)->get(route('audit-logs.pdf'))->assertOk();
-        $this->actingAs($admin)->get('/items/import')->assertOk()->assertSee('Import Barang CSV');
-        $this->actingAs($admin)->get('/notifications')->assertOk()->assertSee('Notification Center');
-        $this->actingAs($admin)->get('/items/trash')->assertOk()->assertSee('Trash Barang');
-        $this->actingAs($admin)->get('/users/trash')->assertOk()->assertSee('Trash User');
-        $this->actingAs($admin)->get('/stock-opnames')->assertOk()->assertSee('Stock Opname');
-        $this->actingAs($admin)->get('/stock-opnames/create')->assertOk()->assertSee('Catat Stock Opname');
+        $this->actingAs($admin)->get('/data-exchange')->assertOk()->assertSee('Pusat Impor & Ekspor', false);
+        $this->actingAs($admin)->get('/items/import')->assertRedirect(route('data-exchange.index', ['focus' => 'items']));
+        $this->actingAs($admin)->get('/notifications')->assertOk()->assertSee('Pusat Notifikasi');
+        $this->actingAs($admin)->get('/items/trash')->assertOk()->assertSee('Barang Terhapus');
+        $this->actingAs($admin)->get('/users/trash')->assertOk()->assertSee('Pengguna Terhapus');
+        $this->actingAs($admin)->get('/stock-opnames')->assertOk()->assertSee('Stok Opname');
+        $this->actingAs($admin)->get('/stock-opnames/create')->assertOk()->assertSee('Catat Stok Opname');
+    }
+
+    public function test_admin_can_import_reference_master_csv(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $csv = "name,description,is_active\nGudang Arsip,Penyimpanan arsip,1\n";
+
+        $this->actingAs($admin)
+            ->post(route('reference-imports.store', 'locations'), [
+                'csv_file' => UploadedFile::fake()->createWithContent('lokasi.csv', $csv),
+            ])
+            ->assertRedirect(route('locations.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('locations', [
+            'name' => 'Gudang Arsip',
+            'description' => 'Penyimpanan arsip',
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_reference_import_rejects_incomplete_csv_without_writing_data(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $csv = "description,is_active\nGudang Tidak Valid,1\n";
+
+        $this->actingAs($admin)
+            ->from(route('reference-imports.create', 'locations'))
+            ->post(route('reference-imports.store', 'locations'), [
+                'csv_file' => UploadedFile::fake()->createWithContent('lokasi.csv', $csv),
+            ])
+            ->assertSessionHasErrors('csv_file');
+
+        $this->assertFalse(Location::where('name', 'Gudang Tidak Valid')->exists());
     }
 
     public function test_admin_can_open_label_receipt_and_import_template(): void
@@ -353,7 +389,7 @@ class ExampleTest extends TestCase
         $this->actingAs($pengguna)->get('/')->assertRedirect(route('catalog.index'));
 
         $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('Tren Transaksi')->assertSee('Tambah Stok')->assertDontSee('Analitik Gudang');
-        $this->actingAs($admin)->get('/reports')->assertOk()->assertSee('Top User Barang Keluar')->assertSee('Top User Barang Masuk');
+        $this->actingAs($admin)->get('/reports')->assertOk()->assertSee('Pengguna Barang Keluar Teratas')->assertSee('Pengguna Barang Masuk Teratas');
         $this->actingAs($pengelola)->get(route('dashboard'))->assertOk()->assertDontSee('Top Barang Keluar')->assertSee('Tren Transaksi');
         $this->actingAs($pengguna)->get(route('dashboard'))->assertOk()->assertDontSee('Barang Stok Rendah')->assertSee('Aktivitas Saya');
 

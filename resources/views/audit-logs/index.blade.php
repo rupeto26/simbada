@@ -4,11 +4,11 @@
     <div class="page-head">
         <div>
             <h2>Audit Log</h2>
-            <p class="muted" style="margin: 6px 0 0;">Jejak aktivitas penting di aplikasi.</p>
+            <p class="muted page-subtitle">Jejak aktivitas penting di aplikasi.</p>
         </div>
         <div class="actions">
-            <a class="button secondary" href="{{ route('audit-logs.excel', request()->query()) }}">Download Excel</a>
-            <a class="button secondary" href="{{ route('audit-logs.pdf', request()->query()) }}">Download PDF</a>
+            <a class="button secondary" href="{{ route('audit-logs.excel', request()->query()) }}"><x-button-icon icon="download" />Download Excel</a>
+            <a class="button secondary" href="{{ route('audit-logs.pdf', request()->query()) }}"><x-button-icon icon="download" />Download PDF</a>
         </div>
     </div>
     <form method="get" class="filter-form">
@@ -18,12 +18,12 @@
                 <div class="row">
                     <div>
                         <label for="search">Pencarian</label>
-                        <input id="search" name="search" value="{{ request('search') }}" placeholder="Aksi, deskripsi, user, email, atau IP">
+                        <input id="search" name="search" value="{{ request('search') }}" placeholder="Aksi, deskripsi, pengguna, email, atau IP">
                     </div>
                     <div>
-                        <label for="user_id">User</label>
+                        <label for="user_id">Pengguna</label>
                         <select id="user_id" name="user_id">
-                            <option value="">Semua user</option>
+                            <option value="">Semua pengguna</option>
                             @foreach ($users as $filterUser)
                                 <option value="{{ $filterUser->id }}" @selected(request('user_id') == $filterUser->id)>{{ $filterUser->name }} - {{ $filterUser->email }}</option>
                             @endforeach
@@ -56,11 +56,11 @@
     </form>
     <div class="table-wrap">
         <table class="readable-table audit-table">
-            <thead><tr><th>Waktu</th><th>User</th><th>Aksi</th><th>Deskripsi</th><th>IP</th></tr></thead>
+            <thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Deskripsi</th><th>IP</th></tr></thead>
             <tbody>
                 @forelse ($logs as $log)
                     <tr>
-                        <td>{{ $log->created_at->format('d M Y H:i') }}</td>
+                        <td>{{ $log->created_at->timezone('Asia/Jakarta')->format('d M Y H:i') }} WIB</td>
                         <td>{{ $log->user?->name ?? 'System' }}</td>
                         <td><span class="badge role">{{ $log->action }}</span></td>
                         <td>{{ $log->description }}</td>

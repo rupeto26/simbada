@@ -4,7 +4,7 @@
     <div class="page-head">
         <div>
             <h2>Scan QR Verifikasi</h2>
-            <p class="muted" style="margin: 6px 0 0;">Arahkan kamera ke QR pada bukti transaksi atau stock opname.</p>
+            <p class="muted page-subtitle">Arahkan kamera ke QR pada bukti transaksi atau stok opname.</p>
         </div>
     </div>
     <div class="grid">

@@ -20,16 +20,16 @@ class NotificationService
         if ($user->isAdmin()) {
             User::where('is_active', true)->where('status', 'pending')->latest()->when($limitPerType, fn ($query) => $query->limit($limitPerType))->get()->each(
                 fn (User $pendingUser) => $items->push($this->entry(
-                    'user', 'User baru perlu persetujuan',
+                    'user', 'Pengguna baru perlu persetujuan',
                     $pendingUser->name.' mendaftar dan menunggu persetujuan admin.',
-                    $pendingUser->created_at, route('users.edit', $pendingUser), 'Review User', 'pending'
+                    $pendingUser->created_at, route('users.edit', $pendingUser), 'Tinjau Pengguna', 'pending'
                 ))
             );
 
             StockMovement::with(['item', 'user'])->where('status', 'pending')->latest()->when($limitPerType, fn ($query) => $query->limit($limitPerType))->get()->each(
                 fn (StockMovement $movement) => $items->push($this->entry(
                     'movement', 'Transaksi perlu persetujuan',
-                    ($movement->user?->name ?? 'User').' mengajukan '.$this->movementLabel($movement).'.',
+                    ($movement->user?->name ?? 'Pengguna').' mengajukan '.$this->movementLabel($movement).'.',
                     $movement->created_at, route('movements.receipt', $movement), 'Review Transaksi', 'pending'
                 ))
             );
@@ -38,9 +38,9 @@ class NotificationService
         if ($user->isAdmin() || $user->isPengelola()) {
             ItemRequest::with('user')->where('status', 'pending')->latest()->when($limitPerType, fn ($query) => $query->limit($limitPerType))->get()->each(
                 fn (ItemRequest $request) => $items->push($this->entry(
-                    'request', 'Request barang perlu ditinjau',
-                    ($request->user?->name ?? 'User').' meminta '.$request->quantity.' '.$request->unit.' '.$request->requested_name.'.',
-                    $request->created_at, route('item-requests.show', $request), 'Review Request', 'pending'
+                    'request', 'Pengajuan barang perlu ditinjau',
+                    ($request->user?->name ?? 'Pengguna').' meminta '.$request->quantity.' '.$request->unit.' '.$request->requested_name.'.',
+                    $request->created_at, route('item-requests.show', $request), 'Tinjau Pengajuan', 'pending'
                 ))
             );
 
@@ -82,9 +82,9 @@ class NotificationService
 
             ItemRequest::where('user_id', $user->id)->latest('updated_at')->limit($limitPerType ?? 20)->get()->each(
                 fn (ItemRequest $request) => $items->push($this->entry(
-                    'my-request', 'Status request: '.$this->statusLabel($request->status),
-                    'Request '.$request->requested_name.' berstatus '.$this->statusLabel($request->status).'.',
-                    $request->updated_at, route('item-requests.show', $request), 'Detail Request', $request->status
+                    'my-request', 'Status pengajuan: '.$this->statusLabel($request->status),
+                    'Pengajuan '.$request->requested_name.' berstatus '.$this->statusLabel($request->status).'.',
+                    $request->updated_at, route('item-requests.show', $request), 'Detail Pengajuan', $request->status
                 ))
             );
         }
@@ -94,13 +94,14 @@ class NotificationService
 
     public function withReadState(User $user, Collection $items): Collection
     {
+        $keys = $items->flatMap(fn (array $item) => [$item['key'], $item['legacy_key']])->unique();
         $readKeys = NotificationRead::where('user_id', $user->id)
-            ->whereIn('notification_key', $items->pluck('key'))
+            ->whereIn('notification_key', $keys)
             ->pluck('read_at', 'notification_key');
 
         return $items->map(function (array $item) use ($readKeys) {
-            $item['read_at'] = $readKeys->get($item['key']);
-            $item['is_read'] = $readKeys->has($item['key']);
+            $item['read_at'] = $readKeys->get($item['key']) ?? $readKeys->get($item['legacy_key']);
+            $item['is_read'] = $readKeys->has($item['key']) || $readKeys->has($item['legacy_key']);
 
             return $item;
         });
@@ -153,14 +154,14 @@ class NotificationService
     {
         $definitions = match (true) {
             $user->isAdmin() => [
-                ['types' => ['user'], 'label' => 'User Menunggu', 'url' => route('users.index', ['status' => 'pending'])],
+                ['types' => ['user'], 'label' => 'Pengguna Menunggu', 'url' => route('users.index', ['status' => 'pending'])],
                 ['types' => ['movement'], 'label' => 'Transaksi Menunggu', 'url' => route('movements.index', ['status' => 'pending'])],
-                ['types' => ['request'], 'label' => 'Request Menunggu', 'url' => route('item-requests.index', ['status' => 'pending'])],
+                ['types' => ['request'], 'label' => 'Pengajuan Menunggu', 'url' => route('item-requests.index', ['status' => 'pending'])],
                 ['types' => ['stock'], 'label' => 'Stok Rendah', 'url' => route('stock.index', ['status' => 'low'])],
                 ['types' => ['verification-movement', 'verification-opname'], 'label' => 'Perlu Verifikasi', 'url' => route('verify.scan')],
             ],
             $user->isPengelola() => [
-                ['types' => ['request'], 'label' => 'Request Menunggu', 'url' => route('item-requests.index', ['status' => 'pending'])],
+                ['types' => ['request'], 'label' => 'Pengajuan Menunggu', 'url' => route('item-requests.index', ['status' => 'pending'])],
                 ['types' => ['stock'], 'label' => 'Stok Rendah', 'url' => route('stock.index', ['status' => 'low'])],
             ],
             $user->isVerifikator() => [
@@ -168,7 +169,7 @@ class NotificationService
             ],
             default => [
                 ['types' => ['my-movement'], 'label' => 'Transaksi Saya', 'url' => route('movements.index')],
-                ['types' => ['my-request'], 'label' => 'Request Saya', 'url' => route('item-requests.index')],
+                ['types' => ['my-request'], 'label' => 'Pengajuan Saya', 'url' => route('item-requests.index')],
             ],
         };
 
@@ -183,15 +184,28 @@ class NotificationService
 
     private function entry(string $type, string $title, string $message, mixed $occurredAt, string $url, string $actionLabel, string $status): array
     {
-        $key = hash('sha256', implode('|', [
+        $occurredAtKey = $occurredAt?->format('Y-m-d H:i:s.u') ?? (string) $occurredAt;
+        $legacyKey = hash('sha256', implode('|', [
             $type,
             $url,
             $status,
-            $occurredAt?->format('Y-m-d H:i:s.u') ?? (string) $occurredAt,
+            $occurredAtKey,
+        ]));
+        $destination = parse_url($url, PHP_URL_PATH) ?: $url;
+        $query = parse_url($url, PHP_URL_QUERY);
+        if (filled($query)) {
+            $destination .= '?'.$query;
+        }
+        $key = hash('sha256', implode('|', [
+            $type,
+            $destination,
+            $status,
+            $occurredAtKey,
         ]));
 
         return [
             'key' => $key,
+            'legacy_key' => $legacyKey,
             'type' => $type,
             'title' => $title,
             'message' => $message,

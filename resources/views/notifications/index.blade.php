@@ -4,7 +4,7 @@
     <div class="page-head">
         <div>
             <h2>Pusat Notifikasi</h2>
-            <p class="muted" style="margin: 6px 0 0;">Informasi yang memerlukan perhatian sesuai dengan peran Anda.</p>
+            <p class="muted page-subtitle">Informasi yang memerlukan perhatian sesuai dengan peran Anda.</p>
         </div>
     </div>
 
@@ -21,7 +21,7 @@
     <div class="page-head notification-list-head">
         <div>
             <h2>Detail Notifikasi</h2>
-            <p class="muted" style="margin: 6px 0 0;">Diurutkan dari kejadian terbaru.</p>
+            <p class="muted page-subtitle">Diurutkan dari kejadian terbaru.</p>
         </div>
         <div class="notification-toolbar">
             <span class="badge pending">{{ $unreadCount }} belum dibaca</span>

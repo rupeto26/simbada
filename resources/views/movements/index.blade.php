@@ -25,9 +25,9 @@
                     </div>
                     @if (auth()->user()->isAdmin())
                         <div>
-                            <label for="user_id">User</label>
+                            <label for="user_id">Pengguna</label>
                             <select id="user_id" name="user_id">
-                                <option value="">Semua user</option>
+                                <option value="">Semua pengguna</option>
                                 @foreach ($users as $filterUser)
                                     <option value="{{ $filterUser->id }}" @selected((string) request('user_id') === (string) $filterUser->id)>{{ $filterUser->name }}</option>
                                 @endforeach
@@ -88,7 +88,7 @@
     </form>
     <div class="table-wrap">
         <table class="action-table movement-table">
-            <thead><tr><th>Tanggal</th><th>Barang</th><th>Tipe</th><th>Status</th><th>Jumlah</th><th>User</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>Tanggal</th><th>Barang</th><th>Tipe</th><th>Status</th><th>Jumlah</th><th>Pengguna</th><th>Aksi</th></tr></thead>
             <tbody>
                 @forelse ($movements as $movement)
                     <tr>

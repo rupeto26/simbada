@@ -4,7 +4,7 @@
     <div class="page-head">
         <div>
             <h2>Preview Import</h2>
-            <p class="muted" style="margin: 6px 0 0;">{{ $totalRows }} baris terbaca. Periksa data sebelum import.</p>
+            <p class="muted page-subtitle">{{ $totalRows }} baris terbaca. Periksa data sebelum impor.</p>
         </div>
     </div>
     @if ($importErrors)
@@ -13,8 +13,8 @@
         </div>
     @endif
     <div class="table-wrap">
-        <table>
-            <thead><tr><th>Kode Barang</th><th>Kode Kelompok</th><th>Nama</th><th>Kategori</th><th>Lokasi</th><th>Satuan</th><th>Beli</th><th>Konversi</th><th>Stok</th><th>Minimum</th><th>Approval</th><th>Prioritas</th><th>Khusus</th></tr></thead>
+        <table class="readable-table import-preview-table">
+            <thead><tr><th>Kode Barang</th><th>Kode Kelompok</th><th>Nama</th><th>Kategori</th><th>Lokasi</th><th>Satuan</th><th>Satuan Pembelian</th><th>Konversi</th><th>Stok</th><th>Minimum</th><th>Batas Persetujuan</th><th>Prioritas</th><th>Khusus</th></tr></thead>
             <tbody>
                 @foreach ($rows as $row)
                     <tr>
@@ -39,8 +39,8 @@
     <div class="actions" style="margin-top: 16px;">
         <form action="{{ route('items.import.store') }}" method="post" class="logout-form">
             @csrf
-            <button class="button" type="submit">Konfirmasi Import</button>
+            <button class="button" type="submit"><x-button-icon icon="upload" />Konfirmasi Impor</button>
         </form>
-        <a class="button secondary" href="{{ route('items.import.create') }}">Upload Ulang</a>
+        <a class="button secondary" href="{{ route('data-exchange.index', ['focus' => 'items']) }}">Upload Ulang</a>
     </div>
 @endsection

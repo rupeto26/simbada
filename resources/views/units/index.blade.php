@@ -7,7 +7,7 @@
             <p class="muted page-subtitle">Standarkan satuan stok dan pembelian. Nilai konversi tetap diatur per barang.</p>
         </div>
         <div class="actions">
-            <a class="button secondary" href="{{ route('units.reference') }}">Download Referensi</a>
+            <a class="button secondary" href="{{ route('data-exchange.index', ['focus' => 'units']) }}">Impor & Ekspor</a>
             <a class="button" href="{{ route('units.create') }}">Tambah Satuan</a>
         </div>
     </div>
@@ -70,7 +70,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5"><div class="empty-state"><strong>Belum ada satuan</strong><p>Tambahkan satuan agar dapat dipilih pada barang dan request.</p></div></td></tr>
+                    <tr><td colspan="5"><div class="empty-state"><strong>Belum ada satuan</strong><p>Tambahkan satuan agar dapat dipilih pada barang dan pengajuan.</p></div></td></tr>
                 @endforelse
             </tbody>
         </table>

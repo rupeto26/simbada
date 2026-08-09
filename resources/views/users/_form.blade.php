@@ -29,7 +29,7 @@
         <input type="hidden" name="is_active" value="0">
         <label>
             <input name="is_active" type="checkbox" value="1" @checked(old('is_active', $user->is_active ?? true))>
-            User aktif dan bisa login
+            Pengguna aktif dan dapat masuk
         </label>
     </div>
     <div>

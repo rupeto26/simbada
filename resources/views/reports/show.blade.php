@@ -8,8 +8,8 @@
         </div>
         <div class="actions">
             <a class="button secondary" href="{{ route('reports.index', $report['query']) }}">Kembali</a>
-            <a class="button" href="{{ route($report['excelRoute'], $report['query']) }}">Download Excel</a>
-            <a class="button secondary" href="{{ route($report['pdfRoute'], $report['query']) }}">Download PDF</a>
+            <a class="button" href="{{ route($report['excelRoute'], $report['query']) }}"><x-button-icon icon="download" />Download Excel</a>
+            <a class="button secondary" href="{{ route($report['pdfRoute'], $report['query']) }}"><x-button-icon icon="download" />Download PDF</a>
         </div>
     </div>
 

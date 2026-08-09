@@ -2,7 +2,7 @@
 
 @section('content')
     <div class="page-head">
-        <h2>Trash Barang</h2>
+        <div><h2>Barang Terhapus</h2><p class="muted page-subtitle">Pulihkan atau hapus permanen data barang lama.</p></div>
         <a class="button secondary" href="{{ route('items.index') }}">Kembali</a>
     </div>
     <div class="table-wrap">
@@ -15,7 +15,7 @@
                         <td>{{ $item->name }}</td>
                         <td>{{ $item->category?->name ?? '-' }}</td>
                         <td>{{ $item->location?->name ?? '-' }}</td>
-                        <td>{{ $item->deleted_at->format('d M Y H:i') }}</td>
+                        <td>{{ $item->deleted_at->timezone('Asia/Jakarta')->format('d M Y H:i') }} WIB</td>
                         <td class="actions">
                             <form action="{{ route('items.restore', $item->id) }}" method="post" class="logout-form">
                                 @csrf
@@ -29,7 +29,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6"><div class="empty-state"><strong>Trash kosong</strong><p>Tidak ada barang yang terhapus.</p></div></td></tr>
+                    <tr><td colspan="6"><div class="empty-state"><strong>Tidak ada barang terhapus</strong><p>Barang yang dihapus akan tampil di sini.</p></div></td></tr>
                 @endforelse
             </tbody>
         </table>

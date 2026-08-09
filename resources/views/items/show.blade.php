@@ -9,7 +9,7 @@
         </div>
         @if (auth()->user()->canManageItems())
             <div class="actions no-print">
-                <a class="button secondary" href="{{ route('items.label', $item) }}">Cetak Label</a>
+                <a class="button secondary" href="{{ route('items.label', $item) }}"><x-button-icon icon="print" />Cetak Label</a>
                 <x-icon-action :href="route('items.edit', $item)" label="Edit barang" icon="edit" variant="edit" />
             </div>
         @endif
@@ -73,7 +73,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="muted">Belum ada stok lokasi untuk barang ini.</td></tr>
+                    <tr><td colspan="4"><div class="empty-state compact"><strong>Belum ada stok lokasi</strong><p>Stok per lokasi akan tampil setelah transaksi dicatat.</p></div></td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -87,12 +87,12 @@
     <h2>Riwayat Keluar Masuk</h2>
     <div class="table-wrap">
         <table class="readable-table item-history-table">
-            <thead><tr><th>Tanggal</th><th>Lokasi</th><th>Tipe</th><th>Status</th><th>Jumlah</th><th>Sebelum</th><th>Sesudah</th><th>User</th><th>Referensi</th></tr></thead>
+            <thead><tr><th>Tanggal</th><th>Lokasi</th><th>Tipe</th><th>Status</th><th>Jumlah</th><th>Sebelum</th><th>Sesudah</th><th>Pengguna</th><th>Referensi</th></tr></thead>
             <tbody>
                 @forelse ($item->stockMovements as $movement)
-                    <tr><td>{{ $movement->movement_date->format('d M Y') }}</td><td>{{ $movement->location?->name ?? '-' }}</td><td><span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}</span></td><td><span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span></td><td>{{ $movement->quantity }}</td><td>{{ $movement->stock_before }}</td><td>{{ $movement->stock_after }}</td><td>{{ $movement->user?->name ?? '-' }}</td><td>{{ $movement->reference }}</td></tr>
+                    <tr><td>{{ $movement->movement_date->format('d M Y') }}</td><td>{{ $movement->location?->name ?? '-' }}</td><td><span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}</span></td><td><span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span></td><td>{{ $movement->quantity }} {{ $item->unit }}</td><td>{{ $movement->stock_before }} {{ $item->unit }}</td><td>{{ $movement->stock_after }} {{ $item->unit }}</td><td>{{ $movement->user?->name ?? '-' }}</td><td>{{ $movement->reference ?: '-' }}</td></tr>
                 @empty
-                    <tr><td colspan="9" class="muted">Belum ada transaksi untuk barang ini.</td></tr>
+                    <tr><td colspan="9"><div class="empty-state compact"><strong>Belum ada transaksi</strong><p>Riwayat barang masuk dan keluar akan tampil di sini.</p></div></td></tr>
                 @endforelse
             </tbody>
         </table>

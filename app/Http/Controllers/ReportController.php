@@ -71,22 +71,22 @@ class ReportController extends Controller
 
     public function stockOpnameExcel(): BinaryFileResponse
     {
-        return $this->downloadXlsx('laporan-stock-opname.xlsx', 'Stock Opname', $this->stockOpnameRows());
+        return $this->downloadXlsx('laporan-stok-opname.xlsx', 'Stok Opname', $this->stockOpnameRows());
     }
 
     public function stockOpnamePdf(): BinaryFileResponse
     {
-        return $this->downloadPdf('laporan-stock-opname.pdf', 'Stock Opname', $this->stockOpnameRows());
+        return $this->downloadPdf('laporan-stok-opname.pdf', 'Stok Opname', $this->stockOpnameRows());
     }
 
     public function itemRequestExcel(): BinaryFileResponse
     {
-        return $this->downloadXlsx('laporan-request-barang.xlsx', 'Request Barang', $this->itemRequestRows());
+        return $this->downloadXlsx('laporan-pengajuan-barang.xlsx', 'Pengajuan Barang', $this->itemRequestRows());
     }
 
     public function itemRequestPdf(): BinaryFileResponse
     {
-        return $this->downloadPdf('laporan-request-barang.pdf', 'Request Barang', $this->itemRequestRows());
+        return $this->downloadPdf('laporan-pengajuan-barang.pdf', 'Pengajuan Barang', $this->itemRequestRows());
     }
 
     public function topUsersOutExcel(): BinaryFileResponse
@@ -141,7 +141,7 @@ class ReportController extends Controller
 
     private function stockRows(): array
     {
-        $rows = [['Kode', 'Nama', 'Kategori', 'Lokasi', 'Stok', 'Satuan Stok', 'Satuan Beli', 'Isi per Satuan Beli', 'Minimum', 'Approval Keluar', 'Prioritas', 'Status']];
+        $rows = [['Kode', 'Nama', 'Kategori', 'Lokasi', 'Stok', 'Satuan Stok', 'Satuan Beli', 'Isi per Satuan Beli', 'Minimum', 'Batas Persetujuan Keluar', 'Prioritas', 'Status']];
 
         Item::with(['category', 'location'])->orderByDesc('stock')->orderBy('name')->chunk(100, function (Collection $items) use (&$rows) {
             foreach ($items as $item) {
@@ -433,9 +433,9 @@ class ReportController extends Controller
         if (request()->user()->isAdmin()) {
             $reports[] = $this->reportDefinition(
                 'top-users-out',
-                'Top User Barang Keluar',
+                'Pengguna Barang Keluar Teratas',
                 'Mengurutkan seluruh pengguna berdasarkan jumlah barang keluar yang disetujui. Cocok untuk melihat penggunaan barang per pengguna.',
-                ['#', 'User', 'Email', 'Role', 'Total'],
+                ['#', 'Pengguna', 'Email', 'Peran', 'Jumlah'],
                 array_slice($this->topUserRows('out'), 1),
                 'reports.top-users-out.excel',
                 'reports.top-users-out.pdf',
@@ -455,9 +455,9 @@ class ReportController extends Controller
 
         $reports[] = $this->reportDefinition(
             'top-users-in',
-            'Top User Barang Masuk',
+            'Pengguna Barang Masuk Teratas',
             'Mengurutkan pengguna berdasarkan jumlah barang masuk yang disetujui. Cocok untuk memantau kontribusi penambahan stok.',
-            ['#', 'User', 'Email', 'Role', 'Total'],
+            ['#', 'Pengguna', 'Email', 'Peran', 'Jumlah'],
             array_slice($this->topUserRows('in'), 1),
             'reports.top-users-in.excel',
             'reports.top-users-in.pdf',
@@ -485,14 +485,14 @@ class ReportController extends Controller
             'stock',
             'Stok Barang',
             'Daftar master barang lengkap, diurutkan dari stok paling banyak.',
-            ['Kode', 'Nama', 'Kategori', 'Lokasi', 'Stok', 'Satuan Stok', 'Satuan Beli', 'Isi/Beli', 'Minimum', 'Approval', 'Prioritas', 'Status'],
+            ['Kode', 'Nama', 'Kategori', 'Lokasi', 'Stok', 'Satuan Stok', 'Satuan Beli', 'Isi/Beli', 'Minimum', 'Batas Persetujuan', 'Prioritas', 'Status'],
             array_slice($this->stockRows(), 1),
             'reports.stock.excel',
             'reports.stock.pdf',
         );
         $reports[] = $this->reportDefinition(
             'stock-opnames',
-            'Stock Opname',
+            'Stok Opname',
             'Riwayat perbandingan stok sistem dan stok aktual beserta status verifikasinya.',
             ['Tanggal', 'Kode', 'Barang', 'Lokasi', 'Stok Sistem', 'Stok Aktual', 'Selisih', 'Penyesuaian', 'Petugas', 'Verifikasi', 'Verifikator', 'Waktu Verifikasi', 'Catatan'],
             array_slice($this->stockOpnameRows(), 1),
@@ -502,9 +502,9 @@ class ReportController extends Controller
         if (request()->user()->isAdmin()) {
             $reports[] = $this->reportDefinition(
                 'item-requests',
-                'Request Barang',
+                'Pengajuan Barang',
                 'Daftar lengkap pengajuan barang beserta keputusan, reviewer, dan catatan tindak lanjut.',
-                ['Dibuat', 'Pemohon', 'Barang', 'Spesifikasi', 'Jumlah', 'Tanggal Dibutuhkan', 'Keperluan', 'Status', 'Reviewer', 'Waktu Review', 'Catatan Admin'],
+                ['Dibuat', 'Pemohon', 'Barang', 'Spesifikasi', 'Jumlah', 'Tanggal Dibutuhkan', 'Keperluan', 'Status', 'Peninjau', 'Waktu Peninjauan', 'Catatan Admin'],
                 array_slice($this->itemRequestRows(), 1),
                 'reports.item-requests.excel',
                 'reports.item-requests.pdf',

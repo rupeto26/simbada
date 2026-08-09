@@ -14,6 +14,7 @@ use App\Http\Controllers\LocationController;
 use App\Http\Controllers\NotificationCenterController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PwaAssetController;
+use App\Http\Controllers\ReferenceImportController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StockOpnameController;
 use App\Http\Controllers\StockMovementController;
@@ -36,6 +37,9 @@ Route::post('logout', [AuthController::class, 'logout'])->middleware('auth')->na
 Route::get('verify/movement/{token}', [VerificationController::class, 'movement'])
     ->middleware('throttle:30,1')
     ->name('verify.movement');
+Route::get('verify/opname/{token}', [VerificationController::class, 'opname'])
+    ->middleware('throttle:30,1')
+    ->name('verify.opname');
 
 Route::middleware('auth')->group(function () {
     Route::get('/', HomeController::class)->name('home');
@@ -50,6 +54,7 @@ Route::middleware('auth')->group(function () {
     Route::get('audit-logs.pdf', [AuditLogController::class, 'pdf'])->name('audit-logs.pdf')->middleware('role:admin');
     Route::get('items/import', [ItemImportController::class, 'create'])->name('items.import.create')->middleware('role:admin');
     Route::get('items/import/template', [ItemImportController::class, 'template'])->name('items.import.template')->middleware('role:admin');
+    Route::get('items/export.csv', [ItemImportController::class, 'export'])->name('items.export')->middleware('role:admin');
     Route::post('items/import/preview', [ItemImportController::class, 'preview'])->name('items.import.preview')->middleware('role:admin');
     Route::post('items/import', [ItemImportController::class, 'store'])->name('items.import.store')->middleware('role:admin');
     Route::get('items/trash', [ItemController::class, 'trash'])->name('items.trash')->middleware('role:admin');
@@ -60,6 +65,11 @@ Route::middleware('auth')->group(function () {
     Route::get('categories/reference.csv', [CategoryController::class, 'reference'])->name('categories.reference')->middleware('role:admin');
     Route::get('locations/reference.csv', [LocationController::class, 'reference'])->name('locations.reference')->middleware('role:admin');
     Route::get('units/reference.csv', [UnitController::class, 'reference'])->name('units.reference')->middleware('role:admin');
+    Route::get('data-exchange', [ReferenceImportController::class, 'index'])->name('data-exchange.index')->middleware('role:admin');
+    Route::get('reference-imports/{type}', [ReferenceImportController::class, 'create'])->whereIn('type', ['categories', 'locations', 'units'])->name('reference-imports.create')->middleware('role:admin');
+    Route::get('reference-imports/{type}/template', [ReferenceImportController::class, 'template'])->whereIn('type', ['categories', 'locations', 'units'])->name('reference-imports.template')->middleware('role:admin');
+    Route::get('reference-imports/{type}/export', [ReferenceImportController::class, 'export'])->whereIn('type', ['categories', 'locations', 'units'])->name('reference-imports.export')->middleware('role:admin');
+    Route::post('reference-imports/{type}', [ReferenceImportController::class, 'store'])->whereIn('type', ['categories', 'locations', 'units'])->name('reference-imports.store')->middleware('role:admin');
     Route::resource('categories', CategoryController::class)->except(['show'])->middleware('role:admin');
     Route::resource('locations', LocationController::class)->except(['show'])->middleware('role:admin');
     Route::resource('units', UnitController::class)->except(['show'])->middleware('role:admin');
@@ -88,7 +98,6 @@ Route::middleware('auth')->group(function () {
     Route::get('verify/scan', [VerificationController::class, 'scanner'])->name('verify.scan')->middleware('role:admin,verifikator');
     Route::post('verify/scan', [VerificationController::class, 'scan'])->name('verify.scan.store')->middleware('role:admin,verifikator');
     Route::post('verify/movement/{movement}', [VerificationController::class, 'verifyMovement'])->name('verify.movement.store')->middleware('role:admin,verifikator');
-    Route::get('verify/opname/{token}', [VerificationController::class, 'opname'])->name('verify.opname')->middleware('role:admin,verifikator');
     Route::post('verify/opname/{opname}', [VerificationController::class, 'verifyOpname'])->name('verify.opname.store')->middleware('role:admin,verifikator');
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index')->middleware('role:admin,pengelola');
     Route::get('reports/preview/{report}', [ReportController::class, 'show'])->name('reports.show')->middleware('role:admin,pengelola');

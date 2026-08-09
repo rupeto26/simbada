@@ -2,18 +2,18 @@
 
 @section('content')
     <div class="page-head">
-        <h2>Manajemen User</h2>
+        <div><h2>Manajemen Pengguna</h2><p class="muted page-subtitle">Kelola akun, peran, status persetujuan, dan akses aplikasi.</p></div>
         <div class="actions">
-            <a class="button" href="{{ route('users.create') }}">Tambah User</a>
+            <a class="button" href="{{ route('users.create') }}">Tambah Pengguna</a>
         </div>
     </div>
     <form method="get" class="filter-form">
         <details class="filter-panel" open>
-            <summary>Filter User</summary>
+            <summary>Filter Pengguna</summary>
             <div class="filter-panel-body">
                 <div class="row">
                     <div>
-                        <label for="search">Cari User</label>
+                        <label for="search">Cari Pengguna</label>
                         <input id="search" name="search" value="{{ request('search') }}" placeholder="Nama atau email">
                     </div>
                     <div>
@@ -61,30 +61,30 @@
                         <td><span class="badge role">{{ $roles[$user->role] ?? $user->role }}</span></td>
                         <td><span class="badge {{ $user->status }}"><x-status-text :status="$user->status" /></span></td>
                         <td><span class="badge {{ $user->is_active ? 'ok' : 'rejected' }}">{{ $user->is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
-                        <td>{{ $user->created_at->format('d M Y') }}</td>
+                        <td>{{ $user->created_at->timezone('Asia/Jakarta')->format('d M Y') }}</td>
                         <td class="actions">
                             @if ($user->status === 'pending')
-                                <form action="{{ route('users.approve', $user) }}" method="post" class="logout-form">
+                                <form action="{{ route('users.approve', $user) }}" method="post" class="logout-form" data-confirm="Setujui akun pengguna ini?">
                                     @csrf
-                                    <x-icon-action label="Setujui user" icon="approve" variant="incoming" type="submit" />
+                                    <x-icon-action label="Setujui pengguna" icon="approve" variant="incoming" type="submit" />
                                 </form>
-                                <form action="{{ route('users.reject', $user) }}" method="post" class="logout-form">
+                                <form action="{{ route('users.reject', $user) }}" method="post" class="logout-form" data-confirm="Tolak akun pengguna ini? Pengguna tidak dapat masuk ke aplikasi." data-confirm-danger>
                                     @csrf
-                                    <x-icon-action label="Tolak user" icon="reject" variant="danger" type="submit" />
+                                    <x-icon-action label="Tolak pengguna" icon="reject" variant="danger" type="submit" />
                                 </form>
                             @endif
-                            <x-icon-action :href="route('users.edit', $user)" label="Edit user" icon="edit" variant="edit" />
+                            <x-icon-action :href="route('users.edit', $user)" label="Edit pengguna" icon="edit" variant="edit" />
                             @if ($user->is_active)
-                                <form action="{{ route('users.destroy', $user) }}" method="post" class="logout-form" data-confirm="Nonaktifkan user ini? Histori transaksi tetap tersimpan." data-confirm-danger>
+                                <form action="{{ route('users.destroy', $user) }}" method="post" class="logout-form" data-confirm="Nonaktifkan pengguna ini? Histori transaksi tetap tersimpan." data-confirm-danger>
                                     @csrf
                                     @method('DELETE')
-                                    <x-icon-action label="Nonaktifkan user" icon="disable" variant="danger" type="submit" />
+                                    <x-icon-action label="Nonaktifkan pengguna" icon="disable" variant="danger" type="submit" />
                                 </form>
                             @endif
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><strong>Belum ada user</strong><p>User baru akan tampil setelah registrasi atau ditambahkan admin.</p></div></td></tr>
+                    <tr><td colspan="7"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><strong>Belum ada pengguna</strong><p>Pengguna baru akan tampil setelah registrasi atau ditambahkan admin.</p></div></td></tr>
                 @endforelse
             </tbody>
         </table>

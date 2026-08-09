@@ -42,7 +42,7 @@
             <div class="verification-fingerprint">
                 <span>Fingerprint Dokumen</span>
                 <code>{{ $movement->documentFingerprint() }}</code>
-                <small>Diterbitkan {{ $movement->document_issued_at?->format('d M Y H:i') }} WIB</small>
+                <small>Diterbitkan {{ $movement->document_issued_at?->timezone('Asia/Jakarta')->format('d M Y H:i') }} WIB</small>
             </div>
 
             <footer class="verification-footer">

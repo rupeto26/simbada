@@ -79,11 +79,27 @@ class VerificationController extends Controller
 
     public function opname(string $token)
     {
-        return view('verification.opname', [
-            'opname' => StockOpname::with(['item.category', 'item.location', 'location', 'user', 'verifier'])
-                ->where('verification_token', $token)
-                ->firstOrFail(),
-        ]);
+        $opname = StockOpname::with(['item.category', 'item.location', 'location', 'user', 'verifier'])
+            ->where('verification_token', $token)
+            ->firstOrFail();
+
+        $generatedDocumentNumber = blank($opname->document_number);
+        $opname->ensureDocumentNumber();
+
+        if ($generatedDocumentNumber || blank($opname->document_hash)) {
+            $opname->issueDocumentSignature();
+            $opname->refresh();
+        }
+
+        $integrityValid = $opname->hasValidDocumentSignature();
+        $validationState = $integrityValid
+            ? ['label' => 'Dokumen Valid', 'class' => 'ok', 'description' => 'Fingerprint cocok dengan data stok opname yang diterbitkan SIMBADA-SKP.']
+            : ['label' => 'Data Berubah', 'class' => 'rejected', 'description' => 'Isi stok opname tidak lagi cocok dengan fingerprint saat dokumen diterbitkan.'];
+
+        return response()
+            ->view('verification.opname', compact('opname', 'integrityValid', 'validationState'))
+            ->header('Cache-Control', 'no-store, private')
+            ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
     }
 
     public function verifyOpname(StockOpname $opname)
@@ -144,6 +160,16 @@ class VerificationController extends Controller
         if ($opname->isVerified()) {
             return;
         }
+
+        $generatedDocumentNumber = blank($opname->document_number);
+        $opname->ensureDocumentNumber();
+
+        if ($generatedDocumentNumber || blank($opname->document_hash)) {
+            $opname->issueDocumentSignature();
+            $opname->refresh();
+        }
+
+        abort_unless($opname->hasValidDocumentSignature(), 422, 'Fingerprint dokumen tidak cocok. Verifikasi dibatalkan.');
 
         $opname->update([
             'verified_by' => request()->user()->id,

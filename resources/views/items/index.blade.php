@@ -5,11 +5,11 @@
     <div class="page-head">
         <div>
             <h2>{{ $isStockView ? 'Stok Barang' : 'Master Barang' }}</h2>
-            <p class="muted" style="margin: 6px 0 0;">{{ $isStockView ? 'Pantau ketersediaan stok dan akses transaksi barang.' : 'Kelola identitas barang, kategori, lokasi, status aktif, dan aturan approval.' }}</p>
+            <p class="muted page-subtitle">{{ $isStockView ? 'Pantau ketersediaan stok dan akses transaksi barang.' : 'Kelola identitas barang, kategori, lokasi, status aktif, dan aturan persetujuan.' }}</p>
         </div>
         @if (auth()->user()->canManageItems() && ! $isStockView)
             <div class="actions">
-                <a class="button secondary" href="{{ route('items.import.create') }}">Import CSV</a>
+                <a class="button secondary" href="{{ route('data-exchange.index', ['focus' => 'items']) }}">Impor & Ekspor</a>
                 <a class="button" href="{{ route('items.create') }}">Tambah Barang</a>
             </div>
         @endif

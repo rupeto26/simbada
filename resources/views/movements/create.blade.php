@@ -10,7 +10,7 @@
         <a class="button secondary" href="{{ route('movements.index') }}">Kembali</a>
     </div>
     @if (auth()->user()->isPengguna())
-        <div class="alert success">Barang keluar akan mengikuti batas approval di master barang. Barang bernilai tinggi bisa wajib approval walaupun jumlahnya kecil.</div>
+        <div class="alert success">Barang keluar mengikuti batas persetujuan di master barang. Barang bernilai tinggi dapat memerlukan persetujuan walaupun jumlahnya kecil.</div>
     @endif
     <form action="{{ route('movements.store') }}" method="post">
         @csrf

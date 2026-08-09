@@ -2,9 +2,9 @@
 
 @section('content')
     <div class="page-head">
-        <h2>Kategori Barang</h2>
+        <div><h2>Kategori Barang</h2><p class="muted page-subtitle">Kelola kelompok dan struktur kode barang.</p></div>
         <div class="actions">
-            <a class="button secondary" href="{{ route('categories.reference') }}">Download Referensi</a>
+            <a class="button secondary" href="{{ route('data-exchange.index', ['focus' => 'categories']) }}">Impor & Ekspor</a>
             <a class="button" href="{{ route('categories.create') }}">Tambah Kategori</a>
         </div>
     </div>
@@ -66,7 +66,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="muted">Belum ada kategori.</td></tr>
+                    <tr><td colspan="7"><div class="empty-state"><strong>Belum ada kategori</strong><p>Tambahkan kategori agar barang dapat dikelompokkan dengan konsisten.</p></div></td></tr>
                 @endforelse
             </tbody>
         </table>

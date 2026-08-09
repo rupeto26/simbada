@@ -3,8 +3,8 @@
 @section('content')
     <div class="page-head">
         <div>
-            <h2>Buat Request Barang</h2>
-            <p class="muted" style="margin: 6px 0 0;">Gunakan form ini jika barang belum ada, merk berbeda, atau spesifikasinya tidak sesuai kebutuhan.</p>
+            <h2>Buat Pengajuan Barang</h2>
+            <p class="muted page-subtitle">Gunakan formulir ini jika barang belum ada, merek berbeda, atau spesifikasinya tidak sesuai kebutuhan.</p>
         </div>
         <a class="button secondary" href="{{ route('item-requests.index') }}">Kembali</a>
     </div>
@@ -39,7 +39,7 @@
         <label for="purpose">Keperluan</label>
         <textarea id="purpose" name="purpose" placeholder="Jelaskan kebutuhan, unit pengguna, atau alasan barang existing tidak sesuai.">{{ old('purpose') }}</textarea>
         <div class="actions" style="margin-top: 16px;">
-            <button class="button" type="submit">Kirim Request</button>
+            <button class="button" type="submit">Kirim Pengajuan</button>
             <a class="button secondary" href="{{ route('item-requests.index') }}">Batal</a>
         </div>
     </form>

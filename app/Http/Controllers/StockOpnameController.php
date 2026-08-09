@@ -88,7 +88,7 @@ class StockOpnameController extends Controller
                     'stock_after' => $data['actual_stock'],
                     'movement_date' => $data['opname_date'],
                     'reference' => 'OPNAME-'.$opname->opnameNumber(),
-                    'notes' => 'Penyesuaian stock opname',
+                    'notes' => 'Penyesuaian stok opname',
                 ]);
             }
 
@@ -100,13 +100,22 @@ class StockOpnameController extends Controller
             return $opname;
         });
 
+        $opname->issueDocumentSignature();
+
         return redirect()->route('stock-opnames.receipt', $opname)->with('success', 'Stock opname berhasil dicatat. Bukti opname siap dicetak atau dipindai.');
     }
 
     public function receipt(StockOpname $stockOpname)
     {
+        $generatedDocumentNumber = blank($stockOpname->document_number);
+        $stockOpname->ensureDocumentNumber();
+
         if (! $stockOpname->verification_token) {
             $stockOpname->update(['verification_token' => (string) Str::uuid()]);
+        }
+
+        if ($generatedDocumentNumber || blank($stockOpname->document_hash)) {
+            $stockOpname->issueDocumentSignature();
         }
 
         return view('stock-opnames.receipt', [

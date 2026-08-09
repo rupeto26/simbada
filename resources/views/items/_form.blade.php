@@ -81,7 +81,7 @@
         <input id="minimum_stock" name="minimum_stock" type="number" min="0" value="{{ old('minimum_stock', $item->minimum_stock ?? 5) }}" required>
     </div>
     <div>
-        <label for="approval_threshold">Batas Approval Barang Keluar</label>
+        <label for="approval_threshold">Batas Persetujuan Barang Keluar</label>
         <input id="approval_threshold" name="approval_threshold" type="number" min="1" value="{{ old('approval_threshold', $item->approval_threshold ?? 10) }}" required>
     </div>
 </div>

@@ -102,8 +102,8 @@
                     <h3>{{ $report['title'] }} <span class="help-dot" tabindex="0" role="button" aria-label="Keterangan laporan: {{ $report['description'] }}" data-tooltip="{{ $report['description'] }}">?</span></h3>
                     <div class="actions">
                         <x-icon-action :href="route('reports.show', array_merge(['report' => $report['key']], $report['query']))" label="Detail laporan" icon="detail" />
-                        <a class="button compact" href="{{ route($report['excelRoute'], $report['query']) }}">Excel</a>
-                        <a class="button secondary compact" href="{{ route($report['pdfRoute'], $report['query']) }}">PDF</a>
+                        <a class="button compact" href="{{ route($report['excelRoute'], $report['query']) }}"><x-button-icon icon="download" />Excel</a>
+                        <a class="button secondary compact" href="{{ route($report['pdfRoute'], $report['query']) }}"><x-button-icon icon="download" />PDF</a>
                     </div>
                 </div>
                 @include('reports.partials.simple-table', [

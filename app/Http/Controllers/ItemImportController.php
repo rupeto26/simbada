@@ -14,7 +14,40 @@ class ItemImportController extends Controller
 {
     public function create()
     {
-        return view('items.import.create');
+        return redirect()->route('data-exchange.index', ['focus' => 'items']);
+    }
+
+    public function export(): StreamedResponse
+    {
+        AuditLog::record('item.export', 'Master barang diekspor ke CSV.');
+
+        return response()->streamDownload(function () {
+            $handle = fopen('php://output', 'w');
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['code', 'name', 'category_code', 'category', 'location', 'unit', 'purchase_unit', 'purchase_unit_conversion', 'stock', 'minimum_stock', 'approval_threshold', 'is_priority', 'is_special_order', 'description', 'is_active']);
+            Item::with(['category', 'location'])->orderBy('code')->chunk(200, function ($items) use ($handle) {
+                foreach ($items as $item) {
+                    fputcsv($handle, [
+                        $item->code,
+                        $item->name,
+                        $item->category?->code,
+                        $item->category?->name,
+                        $item->location?->name,
+                        $item->unit,
+                        $item->purchase_unit,
+                        $item->purchase_unit_conversion,
+                        $item->stock,
+                        $item->minimum_stock,
+                        $item->approval_threshold,
+                        $item->is_priority ? 1 : 0,
+                        $item->is_special_order ? 1 : 0,
+                        $item->description,
+                        $item->is_active ? 1 : 0,
+                    ]);
+                }
+            });
+            fclose($handle);
+        }, 'master-barang.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function template(): StreamedResponse
@@ -23,8 +56,9 @@ class ItemImportController extends Controller
 
         return response()->streamDownload(function () {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['code', 'name', 'category_code', 'category', 'location', 'unit', 'purchase_unit', 'purchase_unit_conversion', 'stock', 'minimum_stock', 'approval_threshold', 'is_priority', 'is_special_order', 'description']);
-            fputcsv($handle, ['', 'Contoh Barang', '1.01.03.01.001', 'Alat Tulis', '', 'pcs', 'lusin', '12', '10', '3', '10', '0', '0', 'Contoh deskripsi']);
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['code', 'name', 'category_code', 'category', 'location', 'unit', 'purchase_unit', 'purchase_unit_conversion', 'stock', 'minimum_stock', 'approval_threshold', 'is_priority', 'is_special_order', 'description', 'is_active']);
+            fputcsv($handle, ['', 'Contoh Barang', '1.01.03.01.001', 'Alat Tulis', '', 'pcs', 'lusin', '12', '10', '3', '10', '0', '0', 'Contoh deskripsi', '1']);
             fclose($handle);
         }, 'template-import-barang.csv');
     }
@@ -96,7 +130,7 @@ class ItemImportController extends Controller
                 'is_priority' => $this->truthy($data['is_priority'] ?? false),
                 'is_special_order' => $this->truthy($data['is_special_order'] ?? false),
                 'description' => $data['description'] ?? null,
-                'is_active' => true,
+                'is_active' => ! array_key_exists('is_active', $data) || $this->truthy($data['is_active']),
             ]);
 
             if ($locationId) {

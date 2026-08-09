@@ -20,7 +20,7 @@ class NotificationCenterController extends Controller
             'request' => 'Request barang',
             'stock' => 'Stok rendah',
             'verification-movement' => 'Verifikasi transaksi',
-            'verification-opname' => 'Verifikasi stock opname',
+            'verification-opname' => 'Verifikasi stok opname',
             'my-movement' => 'Transaksi saya',
             'my-request' => 'Request saya',
         ];

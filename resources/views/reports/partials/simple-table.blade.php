@@ -1,5 +1,5 @@
 <div class="table-wrap simple-report-table {{ ($compact ?? false) ? 'report-preview-table' : 'report-detail-table' }}">
-    <table>
+    <table class="readable-table">
         <thead>
             <tr>
                 @foreach ($headers as $header)
@@ -15,7 +15,7 @@
                     @endforeach
                 </tr>
             @empty
-                <tr><td colspan="{{ count($headers) }}"><span class="muted">Belum ada data.</span></td></tr>
+                <tr><td colspan="{{ count($headers) }}"><div class="empty-state compact"><strong>Belum ada data</strong><p>Sesuaikan filter atau periode laporan.</p></div></td></tr>
             @endforelse
         </tbody>
     </table>

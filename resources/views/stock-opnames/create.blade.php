@@ -2,7 +2,7 @@
 
 @section('content')
     <div class="page-head">
-        <div><h2>Catat Stock Opname</h2><p class="muted page-subtitle">Bandingkan stok sistem dengan jumlah barang aktual pada lokasi tertentu.</p></div>
+        <div><h2>Catat Stok Opname</h2><p class="muted page-subtitle">Bandingkan stok sistem dengan jumlah barang aktual pada lokasi tertentu.</p></div>
         <a class="button secondary" href="{{ route('stock-opnames.index') }}">Kembali</a>
     </div>
     <form action="{{ route('stock-opnames.store') }}" method="post">

@@ -3,7 +3,7 @@
 @section('content')
     <div class="page-head no-print">
         <h2>Label Barang</h2>
-        <button class="button" type="button" onclick="window.print()">Cetak Label</button>
+        <button class="button" type="button" onclick="window.print()"><x-button-icon icon="print" />Cetak Label</button>
     </div>
     <div class="card" style="max-width: 420px; margin: 30px auto; text-align: center;">
         <div style="display: flex; justify-content: center; margin-bottom: 18px;">

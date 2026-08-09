@@ -5,12 +5,13 @@
 
     <div class="page-head no-print">
         <div>
-            <h2>Bukti Stock Opname</h2>
+            <h2>Bukti Stok Opname</h2>
             <p class="muted receipt-subtitle">Bukti lengkap hasil pencocokan dan penyesuaian stok barang.</p>
         </div>
         <div class="actions">
-            <a class="button secondary" href="{{ $verificationUrl }}">Validasi QR</a>
-            <button class="button" type="button" onclick="window.print()">Cetak Tiket</button>
+            <a class="button secondary" href="{{ route('stock-opnames.index') }}">Kembali</a>
+            <a class="button secondary" href="{{ $verificationUrl }}"><x-button-icon icon="scan" />Validasi QR</a>
+            <button class="button" type="button" onclick="window.print()"><x-button-icon icon="print" />Cetak Tiket</button>
         </div>
     </div>
 
@@ -28,14 +29,14 @@
         </header>
 
         <div class="receipt-statuses">
-            <span class="badge role">Stock Opname</span>
+            <span class="badge role">Stok Opname</span>
             <span class="badge {{ $opname->apply_adjustment ? 'approved' : 'pending' }}">{{ $opname->apply_adjustment ? 'Penyesuaian diterapkan' : 'Tanpa penyesuaian' }}</span>
             <span class="badge {{ $opname->isVerified() ? 'ok' : 'pending' }}">{{ $opname->isVerified() ? 'Terverifikasi' : 'Belum diverifikasi' }}</span>
         </div>
 
         <section class="receipt-detail-grid">
             <div>
-                <span>Waktu Stock Opname</span>
+                <span>Waktu Stok Opname</span>
                 <strong>{{ $opname->opname_date->format('d M Y') }} {{ $opname->created_at->timezone('Asia/Jakarta')->format('H:i:s') }} WIB</strong>
             </div>
             <div><span>Petugas</span><strong>{{ $opname->user?->name ?? '-' }}</strong></div>
@@ -60,7 +61,7 @@
 
         <aside class="receipt-verification">
             <div>{!! $qrSvg !!}</div>
-            <div><strong>QR Verifikasi</strong><p>Perlihatkan bukti ini kepada verifikator atau pindai QR untuk memeriksa status stock opname.</p></div>
+            <div><strong>QR Verifikasi</strong><p>Perlihatkan bukti ini kepada verifikator atau pindai QR untuk memeriksa status stok opname.</p></div>
         </aside>
     </article>
 
