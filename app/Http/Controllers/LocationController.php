@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\Location;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LocationController extends Controller
 {
@@ -29,6 +30,23 @@ class LocationController extends Controller
     public function create()
     {
         return view('locations.create');
+    }
+
+    public function reference(): StreamedResponse
+    {
+        AuditLog::record('location.reference_download', 'Referensi lokasi aktif diunduh.');
+
+        return response()->streamDownload(function () {
+            $handle = fopen('php://output', 'w');
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['location', 'description']);
+
+            Location::where('is_active', true)->orderBy('name')->each(function (Location $location) use ($handle) {
+                fputcsv($handle, [$location->name, $location->description]);
+            });
+
+            fclose($handle);
+        }, 'referensi-lokasi-aktif.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function store(Request $request)

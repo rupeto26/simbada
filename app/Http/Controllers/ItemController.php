@@ -217,8 +217,8 @@ class ItemController extends Controller
         $data = $request->validate([
             'code' => ['nullable', 'string', 'max:50', 'unique:items,code,'.$itemId],
             'item_sequence' => ['nullable', 'regex:/^[0-9]{1,6}$/'],
-            'category_id' => ['required', 'exists:categories,id'],
-            'location_id' => ['nullable', 'exists:locations,id'],
+            'category_id' => ['required', 'exists:categories,id,is_active,1'],
+            'location_id' => ['nullable', 'exists:locations,id,is_active,1'],
             'item_name' => ['nullable', 'required_without:name', 'string', 'max:150'],
             'brand' => ['nullable', 'string', 'max:80'],
             'name' => ['nullable', 'required_without:item_name', 'string', 'max:150'],

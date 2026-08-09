@@ -95,9 +95,11 @@
                         <td>{{ $movement->movement_date->format('d M Y') }}</td>
                         <td class="truncate-cell" title="{{ $movement->item->name }}">{{ $movement->item->name }}</td>
                         <td><span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}</span></td>
-                        <td class="movement-status">
-                            <span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span>
-                            <span class="badge {{ $movement->isVerified() ? 'ok' : 'pending' }}">{{ $movement->isVerified() ? 'Terverifikasi' : 'Belum verifikasi' }}</span>
+                        <td>
+                            <div class="movement-status">
+                                <span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span>
+                                <span class="badge {{ $movement->isVerified() ? 'ok' : 'pending' }}">{{ $movement->isVerified() ? 'Terverifikasi' : 'Belum verifikasi' }}</span>
+                            </div>
                         </td>
                         <td>
                             {{ $movement->input_quantity ?? $movement->quantity }} {{ $movement->input_unit ?? $movement->item?->unit }}

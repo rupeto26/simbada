@@ -4,20 +4,22 @@
     <div class="page-head">
         <div>
             <h2>Detail Request Barang</h2>
-            <p class="muted" style="margin: 6px 0 0;">{{ $itemRequest->requested_name }}</p>
+            <p class="muted page-subtitle">{{ $itemRequest->requested_name }}</p>
         </div>
         <a class="button secondary" href="{{ route('item-requests.index') }}">Daftar Request</a>
     </div>
 
-    <div class="grid">
-        <div class="card"><p class="muted">Status</p><h3><span class="badge {{ $itemRequest->status }}"><x-status-text :status="$itemRequest->status" /></span></h3></div>
-        <div class="card"><p class="muted">Jumlah</p><h3>{{ $itemRequest->quantity }} {{ $itemRequest->unit }}</h3></div>
-        <div class="card"><p class="muted">Pemohon</p><h3>{{ $itemRequest->user?->name ?? '-' }}</h3></div>
-        <div class="card"><p class="muted">Tanggal Dibutuhkan</p><h3>{{ $itemRequest->needed_date?->format('d M Y') ?? '-' }}</h3></div>
+    <div class="detail-summary-grid">
+        <div class="card detail-summary-card"><p class="muted">Status</p><strong><span class="badge {{ $itemRequest->status }}"><x-status-text :status="$itemRequest->status" /></span></strong></div>
+        <div class="card detail-summary-card"><p class="muted">Jumlah</p><strong>{{ $itemRequest->quantity }} {{ $itemRequest->unit }}</strong></div>
+        <div class="card detail-summary-card"><p class="muted">Pemohon</p><strong>{{ $itemRequest->user?->name ?? '-' }}</strong></div>
+        <div class="card detail-summary-card"><p class="muted">Tanggal Dibutuhkan</p><strong>{{ $itemRequest->needed_date?->format('d M Y') ?? 'Belum ditentukan' }}</strong></div>
     </div>
 
-    <div class="card" style="margin-top: 16px;">
-        <table>
+    <div class="card detail-panel">
+        <div class="section-head"><div><h3>Informasi Request</h3><p class="muted">Rincian barang dan tindak lanjut pengajuan.</p></div></div>
+        <div class="detail-table-wrap">
+        <table class="detail-data-table">
             <tbody>
                 <tr><th>Barang Diminta</th><td>{{ $itemRequest->requested_name }}</td></tr>
                 <tr><th>Spesifikasi/Merk</th><td>{{ $itemRequest->specification ?: '-' }}</td></tr>
@@ -34,24 +36,25 @@
                 </tr>
             </tbody>
         </table>
+        </div>
     </div>
 
     @if ((auth()->user()->isAdmin() || auth()->user()->isPengelola()) && in_array($itemRequest->status, ['pending', 'approved'], true))
-        <h2>Review Request</h2>
-        <form action="{{ route('item-requests.review', $itemRequest) }}" method="post">
+        <form class="review-panel" action="{{ route('item-requests.review', $itemRequest) }}" method="post">
             @csrf
+            <div class="section-head"><div><h3>Review Request</h3><p class="muted">Tambahkan catatan sebelum menentukan tindak lanjut.</p></div></div>
             <label for="admin_notes">Catatan Tindak Lanjut</label>
             <textarea id="admin_notes" name="admin_notes" placeholder="Contoh: akan dicarikan merk sesuai, atau dibuat master barang baru.">{{ old('admin_notes', $itemRequest->admin_notes) }}</textarea>
-            <div class="actions" style="margin-top: 16px;">
-                <button class="button secondary" type="submit" name="status" value="{{ $itemRequest->status }}">Simpan Catatan</button>
+            <div class="actions form-actions">
+                <button class="button secondary compact" type="submit" name="status" value="{{ $itemRequest->status }}">Simpan Catatan</button>
                 @if ($itemRequest->status === 'pending')
-                    <button class="button" type="submit" name="status" value="approved" onclick="return confirm('Setujui request barang ini?')">Setujui Request</button>
-                    <button class="button danger" type="submit" name="status" value="rejected" onclick="return confirm('Tolak request barang ini? Keputusan ini tidak dapat diubah kembali.')">Tolak Request</button>
+                    <button class="button compact" type="submit" name="status" value="approved" data-confirm="Setujui request barang ini?">Setujui Request</button>
+                    <button class="button danger compact" type="submit" name="status" value="rejected" data-confirm="Tolak request barang ini? Keputusan ini tidak dapat diubah kembali." data-confirm-danger>Tolak Request</button>
                 @else
-                    <button class="button" type="submit" name="status" value="fulfilled" onclick="return confirm('Tandai request ini sudah terpenuhi? Status tidak dapat diubah kembali.')">Tandai Terpenuhi</button>
+                    <button class="button compact" type="submit" name="status" value="fulfilled" data-confirm="Tandai request ini sudah terpenuhi? Status tidak dapat diubah kembali.">Tandai Terpenuhi</button>
                 @endif
                 @if (auth()->user()->isAdmin())
-                    <a class="button secondary" href="{{ route('items.create') }}">Buat Master Barang</a>
+                    <a class="button secondary compact" href="{{ route('items.create') }}">Buat Master Barang</a>
                 @endif
             </div>
         </form>

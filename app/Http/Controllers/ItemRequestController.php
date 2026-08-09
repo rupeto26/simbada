@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\ItemRequest;
+use App\Models\Unit;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -32,7 +33,9 @@ class ItemRequestController extends Controller
 
     public function create()
     {
-        return view('item-requests.create');
+        return view('item-requests.create', [
+            'units' => Unit::where('is_active', true)->orderBy('name')->get(),
+        ]);
     }
 
     public function store(Request $request)
@@ -41,9 +44,16 @@ class ItemRequestController extends Controller
             'requested_name' => ['required', 'string', 'max:150'],
             'specification' => ['nullable', 'string', 'max:255'],
             'quantity' => ['required', 'integer', 'min:1'],
-            'unit' => ['required', 'string', 'max:30'],
+            'unit' => [
+                'required',
+                'string',
+                'max:30',
+                Rule::exists('units', 'symbol')->where(fn ($query) => $query->where('is_active', true)),
+            ],
             'needed_date' => ['nullable', 'date'],
             'purpose' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'unit.exists' => 'Pilih satuan aktif yang tersedia pada Master Satuan.',
         ]);
 
         $itemRequest = ItemRequest::create($data + [
@@ -83,16 +93,22 @@ class ItemRequestController extends Controller
             'status.in' => 'Status request tidak dapat diubah ke pilihan tersebut.',
         ]);
 
+        $notesOnly = $data['status'] === $itemRequest->status;
+
         $itemRequest->update($data + [
             'reviewed_by' => $request->user()->id,
             'reviewed_at' => now(),
         ]);
 
-        AuditLog::record('item-request.review', 'Status request barang diperbarui: '.$itemRequest->requested_name, $itemRequest, [
+        AuditLog::record($notesOnly ? 'item-request.note' : 'item-request.review', $notesOnly
+            ? 'Catatan request barang diperbarui: '.$itemRequest->requested_name
+            : 'Status request barang diperbarui: '.$itemRequest->requested_name, $itemRequest, [
             'status' => $data['status'],
         ]);
 
-        return back()->with('success', 'Status request barang berhasil diperbarui.');
+        return back()->with('success', $notesOnly
+            ? 'Catatan tindak lanjut berhasil disimpan.'
+            : 'Status request barang berhasil diperbarui.');
     }
 
     private function authorizeView(ItemRequest $itemRequest): void

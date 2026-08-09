@@ -3,14 +3,30 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0f766e">
+    <meta name="theme-color" content="#f3f6f9" id="theme-color-meta">
+    <script>
+        (() => {
+            try {
+                const theme = localStorage.getItem('simba-theme') === 'dark' ? 'dark' : 'light';
+                document.documentElement.dataset.theme = theme;
+                document.documentElement.style.backgroundColor = theme === 'dark' ? '#18212b' : '#f3f6f9';
+                document.documentElement.style.colorScheme = theme;
+                document.getElementById('theme-color-meta')?.setAttribute('content', theme === 'dark' ? '#18212b' : '#f3f6f9');
+            } catch (error) {
+                document.documentElement.dataset.theme = 'light';
+            }
+        })();
+    </script>
     @yield('meta')
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" href="/icons/simba-logo.png" type="image/png">
     <title>{{ $title ?? 'SIMBADA-SKP' }}</title>
     <link rel="stylesheet" href="/css/app.css?v={{ filemtime(public_path('css/app.css')) }}">
 </head>
-<body class="{{ request()->routeIs('movements.receipt') ? 'receipt-page' : '' }}">
+<body @class([
+    'receipt-page' => request()->routeIs('movements.receipt', 'stock-opnames.receipt'),
+    'login-page' => request()->routeIs('login'),
+])>
     <header>
         <div class="topbar">
             <a class="brand" href="{{ route('home') }}" aria-label="Ke beranda SIMBADA-SKP">
@@ -201,6 +217,19 @@
             </div>
         @endif
     @endauth
+    <div class="confirm-modal-backdrop" data-confirm-modal hidden>
+        <section class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message">
+            <div class="confirm-modal-icon" aria-hidden="true">?</div>
+            <div class="confirm-modal-copy">
+                <h2 id="confirm-modal-title">Konfirmasi Tindakan</h2>
+                <p id="confirm-modal-message"></p>
+            </div>
+            <div class="confirm-modal-actions">
+                <button class="button secondary" type="button" data-confirm-cancel>Batal</button>
+                <button class="button" type="button" data-confirm-accept>Ya, Lanjutkan</button>
+            </div>
+        </section>
+    </div>
     <script src="/js/app.js?v={{ filemtime(public_path('js/app.js')) }}"></script>
 </body>
 </html>

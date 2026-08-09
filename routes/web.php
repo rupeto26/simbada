@@ -43,7 +43,6 @@ Route::middleware('auth')->group(function () {
     Route::get('notifications', [NotificationCenterController::class, 'index'])->name('notifications.index');
     Route::post('notifications/read-all', [NotificationCenterController::class, 'readAll'])->name('notifications.read-all');
     Route::post('notifications/{key}/open', [NotificationCenterController::class, 'open'])->where('key', '[a-f0-9]{64}')->name('notifications.open');
-    Route::post('notifications/{key}/read', [NotificationCenterController::class, 'read'])->where('key', '[a-f0-9]{64}')->name('notifications.read');
     Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index')->middleware('role:admin');
@@ -58,6 +57,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('items/{item}/force-delete', [ItemController::class, 'forceDelete'])->name('items.force-delete')->middleware('role:admin');
     Route::get('items/{item}/label', [ItemController::class, 'label'])->name('items.label')->middleware('role:admin');
     Route::resource('items', ItemController::class)->middleware('role:admin');
+    Route::get('categories/reference.csv', [CategoryController::class, 'reference'])->name('categories.reference')->middleware('role:admin');
+    Route::get('locations/reference.csv', [LocationController::class, 'reference'])->name('locations.reference')->middleware('role:admin');
+    Route::get('units/reference.csv', [UnitController::class, 'reference'])->name('units.reference')->middleware('role:admin');
     Route::resource('categories', CategoryController::class)->except(['show'])->middleware('role:admin');
     Route::resource('locations', LocationController::class)->except(['show'])->middleware('role:admin');
     Route::resource('units', UnitController::class)->except(['show'])->middleware('role:admin');

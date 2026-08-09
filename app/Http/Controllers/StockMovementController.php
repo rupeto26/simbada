@@ -86,7 +86,7 @@ class StockMovementController extends Controller
     {
         $data = $request->validate([
             'item_id' => ['required', 'exists:items,id,is_active,1'],
-            'location_id' => ['nullable', 'exists:locations,id,is_active,1'],
+            'location_id' => ['required', 'exists:locations,id,is_active,1'],
             'type' => ['required', 'in:in,out'],
             'quantity' => ['required', 'integer', 'min:1'],
             'movement_date' => ['required', 'date', 'before_or_equal:today'],
@@ -107,7 +107,6 @@ class StockMovementController extends Controller
                 : $item->unit;
             $convertedQuantity = $inputQuantity * $unitConversion;
             $data['quantity'] = $convertedQuantity;
-            $data['location_id'] ??= $item->location_id ?: $this->defaultLocationId();
             $itemStock = ItemStock::where('item_id', $item->id)
                 ->where('location_id', $data['location_id'])
                 ->lockForUpdate()
@@ -192,7 +191,12 @@ class StockMovementController extends Controller
             }
 
             $item = Item::whereKey($lockedMovement->item_id)->lockForUpdate()->firstOrFail();
-            $locationId = $lockedMovement->location_id ?: $item->location_id ?: $this->defaultLocationId();
+            $locationId = $lockedMovement->location_id ?: $item->location_id;
+            if (! $locationId || ! Location::whereKey($locationId)->where('is_active', true)->exists()) {
+                throw ValidationException::withMessages([
+                    'movement' => 'Lokasi transaksi tidak tersedia atau sudah nonaktif.',
+                ]);
+            }
             $itemStock = ItemStock::where('item_id', $lockedMovement->item_id)
                 ->where('location_id', $locationId)
                 ->lockForUpdate()
@@ -298,11 +302,4 @@ class StockMovementController extends Controller
         return $builder->build()->getString();
     }
 
-    private function defaultLocationId(): int
-    {
-        return (int) Location::firstOrCreate(
-            ['name' => 'Gudang Pusat'],
-            ['description' => 'Lokasi default pengadaan sentral', 'is_active' => true]
-        )->id;
-    }
 }

@@ -267,13 +267,89 @@ const savedTheme = localStorage.getItem('simba-theme');
         themeToggle?.addEventListener('click', function () {
             const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
             themeToggle.dataset.transition = nextTheme;
+            document.documentElement.classList.add('theme-transition');
             document.documentElement.dataset.theme = nextTheme;
+            document.documentElement.style.backgroundColor = nextTheme === 'dark' ? '#18212b' : '#f3f6f9';
+            document.documentElement.style.colorScheme = nextTheme;
+            document.getElementById('theme-color-meta')?.setAttribute('content', nextTheme === 'dark' ? '#18212b' : '#f3f6f9');
             localStorage.setItem('simba-theme', nextTheme);
-            window.setTimeout(() => delete themeToggle.dataset.transition, 600);
+            window.setTimeout(() => {
+                delete themeToggle.dataset.transition;
+                document.documentElement.classList.remove('theme-transition');
+            }, 600);
             syncThemeToggle();
         });
 
         syncThemeToggle();
+
+        const confirmBackdrop = document.querySelector('[data-confirm-modal]');
+        const confirmDialog = confirmBackdrop?.querySelector('.confirm-modal');
+        const confirmMessage = confirmBackdrop?.querySelector('#confirm-modal-message');
+        const confirmAccept = confirmBackdrop?.querySelector('[data-confirm-accept]');
+        const confirmCancel = confirmBackdrop?.querySelector('[data-confirm-cancel]');
+        let pendingConfirmation = null;
+        let confirmationTrigger = null;
+
+        function closeConfirmation() {
+            confirmBackdrop.hidden = true;
+            pendingConfirmation = null;
+            confirmationTrigger?.focus();
+            confirmationTrigger = null;
+        }
+
+        function openConfirmation(trigger, message, isDanger, action) {
+            confirmationTrigger = trigger;
+            pendingConfirmation = action;
+            confirmMessage.textContent = message;
+            confirmDialog.classList.toggle('is-danger', isDanger);
+            confirmAccept.classList.toggle('danger', isDanger);
+            confirmAccept.textContent = isDanger ? 'Ya, Lanjutkan' : 'Konfirmasi';
+            confirmBackdrop.hidden = false;
+            window.requestAnimationFrame(() => confirmAccept.focus());
+        }
+
+        document.addEventListener('click', function (event) {
+            const trigger = event.target.closest('button[data-confirm], a[data-confirm]');
+            if (!trigger || trigger.dataset.confirmed === 'true') {
+                if (trigger) delete trigger.dataset.confirmed;
+                return;
+            }
+
+            event.preventDefault();
+            openConfirmation(trigger, trigger.dataset.confirm, trigger.hasAttribute('data-confirm-danger'), function () {
+                trigger.dataset.confirmed = 'true';
+                trigger.click();
+            });
+        }, true);
+
+        document.addEventListener('submit', function (event) {
+            const form = event.target;
+            if (!form.matches('form[data-confirm]') || form.dataset.confirmed === 'true') {
+                if (form.dataset.confirmed === 'true') delete form.dataset.confirmed;
+                return;
+            }
+
+            event.preventDefault();
+            const submitter = event.submitter;
+            openConfirmation(submitter || form, form.dataset.confirm, form.hasAttribute('data-confirm-danger'), function () {
+                form.dataset.confirmed = 'true';
+                submitter ? form.requestSubmit(submitter) : form.requestSubmit();
+            });
+        }, true);
+
+        confirmAccept?.addEventListener('click', function () {
+            const action = pendingConfirmation;
+            confirmBackdrop.hidden = true;
+            pendingConfirmation = null;
+            action?.();
+        });
+        confirmCancel?.addEventListener('click', closeConfirmation);
+        confirmBackdrop?.addEventListener('click', function (event) {
+            if (event.target === confirmBackdrop) closeConfirmation();
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !confirmBackdrop?.hidden) closeConfirmation();
+        });
 
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {
@@ -284,9 +360,18 @@ const savedTheme = localStorage.getItem('simba-theme');
         }
 
         document.addEventListener('submit', function (event) {
-            const button = event.target.querySelector('button[type="submit"]');
+            const button = event.submitter instanceof HTMLButtonElement
+                ? event.submitter
+                : event.target.querySelector('button[type="submit"]');
             if (!button || button.dataset.keepText) {
                 return;
+            }
+            if (button.name) {
+                const submittedValue = document.createElement('input');
+                submittedValue.type = 'hidden';
+                submittedValue.name = button.name;
+                submittedValue.value = button.value;
+                event.target.appendChild(submittedValue);
             }
             button.dataset.originalText = button.textContent;
             button.textContent = 'Memproses...';

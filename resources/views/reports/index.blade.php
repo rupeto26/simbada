@@ -4,59 +4,83 @@
     <div class="page-head">
         <div>
             <h2>Laporan</h2>
-            <p class="muted" style="margin: 6px 0 0;">Laporan tematik gudang dalam format Excel atau PDF.</p>
+            <p class="muted page-subtitle">Laporan tematik gudang dalam format Excel atau PDF.</p>
         </div>
     </div>
 
-    <form class="filter-form" method="get" action="{{ route('reports.index') }}">
-        <div class="row">
+    <div class="report-filter-grid">
+        <form class="filter-form report-filter-card" method="get" action="{{ route('reports.index') }}">
+            <div class="section-head">
+                <div><h3>Urutan Top Barang</h3><p class="muted">Berlaku untuk laporan barang masuk dan keluar teratas.</p></div>
+            </div>
+            <input type="hidden" name="date_from" value="{{ $trendFilters['date_from'] }}">
+            <input type="hidden" name="date_to" value="{{ $trendFilters['date_to'] }}">
+            <input type="hidden" name="trend_group" value="{{ $trendFilters['group'] }}">
+            @if ($trendFilters['category_id'])<input type="hidden" name="trend_category_id" value="{{ $trendFilters['category_id'] }}">@endif
+            @if ($trendFilters['item_id'])<input type="hidden" name="trend_item_id" value="{{ $trendFilters['item_id'] }}">@endif
             <div>
-                <label for="analysis">Urutkan Top Barang Berdasarkan</label>
+                <label for="analysis">Urutkan Berdasarkan</label>
                 <select id="analysis" name="analysis">
                     <option value="quantity" @selected($selectedAnalysis === 'quantity')>Jumlah Barang</option>
-                    <option value="frequency" @selected($selectedAnalysis === 'frequency')>Frekuensi</option>
+                    <option value="frequency" @selected($selectedAnalysis === 'frequency')>Frekuensi Transaksi</option>
                 </select>
             </div>
-            <div>
-                <label for="date_from">Tren Mulai</label>
-                <input id="date_from" name="date_from" type="date" value="{{ $trendFilters['date_from'] }}">
+            <div class="actions form-actions">
+                <button class="button compact" type="submit">Terapkan Urutan</button>
             </div>
-            <div>
-                <label for="date_to">Tren Sampai</label>
-                <input id="date_to" name="date_to" type="date" value="{{ $trendFilters['date_to'] }}">
+        </form>
+
+        <form class="filter-form report-filter-card report-trend-filter" method="get" action="{{ route('reports.index') }}">
+            <div class="section-head">
+                <div><h3>Filter Laporan Tren</h3><p class="muted">Hanya berlaku untuk rekap tren transaksi per periode.</p></div>
             </div>
-            <div>
-                <label for="trend_group">Kelompok Tren</label>
-                <select id="trend_group" name="trend_group">
-                    <option value="daily" @selected($trendFilters['group'] === 'daily')>Harian</option>
-                    <option value="monthly" @selected($trendFilters['group'] === 'monthly')>Bulanan</option>
-                    <option value="yearly" @selected($trendFilters['group'] === 'yearly')>Tahunan</option>
-                </select>
+            <input type="hidden" name="analysis" value="{{ $selectedAnalysis }}">
+            <div class="report-trend-fields">
+                <div>
+                    <label for="date_from">Tanggal Mulai</label>
+                    <input id="date_from" name="date_from" type="date" value="{{ $trendFilters['date_from'] }}">
+                </div>
+                <div>
+                    <label for="date_to">Tanggal Akhir</label>
+                    <input id="date_to" name="date_to" type="date" value="{{ $trendFilters['date_to'] }}">
+                </div>
+                <div>
+                    <label for="trend_group">Kelompok Periode</label>
+                    <select id="trend_group" name="trend_group">
+                        <option value="daily" @selected($trendFilters['group'] === 'daily')>Harian</option>
+                        <option value="monthly" @selected($trendFilters['group'] === 'monthly')>Bulanan</option>
+                        <option value="yearly" @selected($trendFilters['group'] === 'yearly')>Tahunan</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="trend_category_id">Kategori Barang</label>
+                    <select id="trend_category_id" name="trend_category_id">
+                        <option value="">Semua kategori</option>
+                        @foreach ($categories as $category)
+                            <option value="{{ $category->id }}" @selected((int) $trendFilters['category_id'] === $category->id)>{{ $category->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="trend_item_id">Barang</label>
+                    <select id="trend_item_id" name="trend_item_id">
+                        <option value="">Semua barang</option>
+                        @foreach ($items as $item)
+                            <option value="{{ $item->id }}" @selected((int) $trendFilters['item_id'] === $item->id)>{{ $item->name }} — {{ $item->unit }}</option>
+                        @endforeach
+                    </select>
+                </div>
             </div>
-            <div>
-                <label for="trend_category_id">Kategori Tren</label>
-                <select id="trend_category_id" name="trend_category_id">
-                    <option value="">Semua kategori</option>
-                    @foreach ($categories as $category)
-                        <option value="{{ $category->id }}" @selected((int) $trendFilters['category_id'] === $category->id)>{{ $category->name }}</option>
-                    @endforeach
-                </select>
+            <div class="report-filter-note">
+                <strong>Catatan jumlah</strong>
+                <span>Pilih satu barang untuk membandingkan jumlah secara akurat. Jika semua barang dipilih, utamakan kolom frekuensi karena satuan setiap barang dapat berbeda.</span>
             </div>
-            <div>
-                <label for="trend_item_id">Barang Tren</label>
-                <select id="trend_item_id" name="trend_item_id">
-                    <option value="">Semua barang</option>
-                    @foreach ($items as $item)
-                        <option value="{{ $item->id }}" @selected((int) $trendFilters['item_id'] === $item->id)>{{ $item->name }}</option>
-                    @endforeach
-                </select>
+            <div class="actions form-actions">
+                <button class="button compact" type="submit">Terapkan Filter Tren</button>
+                <a class="button secondary compact" href="{{ route('reports.index', ['analysis' => $selectedAnalysis]) }}">Reset Tren</a>
             </div>
-        </div>
-        <div class="actions" style="margin-top: 14px;">
-            <button class="button" type="submit">Terapkan Filter</button>
-            <a class="button secondary" href="{{ route('reports.index') }}">Reset</a>
-        </div>
-    </form>
+        </form>
+    </div>
 
     <div class="report-list">
         @foreach ($reports as $report)

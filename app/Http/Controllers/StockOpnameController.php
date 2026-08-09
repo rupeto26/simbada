@@ -34,8 +34,8 @@ class StockOpnameController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'item_id' => ['required', 'exists:items,id'],
-            'location_id' => ['nullable', 'exists:locations,id,is_active,1'],
+            'item_id' => ['required', 'exists:items,id,is_active,1'],
+            'location_id' => ['required', 'exists:locations,id,is_active,1'],
             'opname_date' => ['required', 'date', 'before_or_equal:today'],
             'actual_stock' => ['required', 'integer', 'min:0'],
             'apply_adjustment' => ['nullable', 'boolean'],
@@ -44,7 +44,6 @@ class StockOpnameController extends Controller
 
         $opname = DB::transaction(function () use ($data) {
             $item = Item::whereKey($data['item_id'])->lockForUpdate()->firstOrFail();
-            $data['location_id'] ??= $item->location_id ?: $this->defaultLocationId();
             $itemStock = ItemStock::where('item_id', $item->id)
                 ->where('location_id', $data['location_id'])
                 ->lockForUpdate()
@@ -88,7 +87,7 @@ class StockOpnameController extends Controller
                     'stock_before' => $systemStock,
                     'stock_after' => $data['actual_stock'],
                     'movement_date' => $data['opname_date'],
-                    'reference' => 'OPNAME-'.$opname->id,
+                    'reference' => 'OPNAME-'.$opname->opnameNumber(),
                     'notes' => 'Penyesuaian stock opname',
                 ]);
             }
@@ -129,11 +128,4 @@ class StockOpnameController extends Controller
         return $builder->build()->getString();
     }
 
-    private function defaultLocationId(): int
-    {
-        return (int) Location::firstOrCreate(
-            ['name' => 'Gudang Pusat'],
-            ['description' => 'Lokasi default pengadaan sentral', 'is_active' => true]
-        )->id;
-    }
 }

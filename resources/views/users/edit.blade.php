@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <h2>Edit User</h2>
+    <div class="page-head"><div><h2>Edit User</h2><p class="muted page-subtitle">Perbarui profil, peran, dan status akun pengguna.</p></div><a class="button secondary" href="{{ route('users.index') }}">Kembali</a></div>
     <form action="{{ route('users.update', $user) }}" method="post">
         @csrf
         @method('PUT')

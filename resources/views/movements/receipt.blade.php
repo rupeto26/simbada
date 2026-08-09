@@ -64,11 +64,11 @@
                     <h4 id="transaction-review-title">Keputusan Persetujuan</h4>
                     <p>Pastikan seluruh detail transaksi di atas sudah sesuai sebelum memutuskan.</p>
                 </div>
-                <form action="{{ route('movements.approve', $movement) }}" method="post" onsubmit="return confirm('Setujui transaksi ini? Stok akan diperbarui.')">
+                <form action="{{ route('movements.approve', $movement) }}" method="post" data-confirm="Setujui transaksi ini? Stok akan diperbarui.">
                     @csrf
                     <button class="button" type="submit">Setujui Transaksi</button>
                 </form>
-                <form action="{{ route('movements.reject', $movement) }}" method="post" class="receipt-reject-form" onsubmit="return confirm('Tolak transaksi ini? Keputusan tidak dapat diubah kembali.')">
+                <form action="{{ route('movements.reject', $movement) }}" method="post" class="receipt-reject-form" data-confirm="Tolak transaksi ini? Keputusan tidak dapat diubah kembali." data-confirm-danger>
                     @csrf
                     <label for="rejection-reason">Alasan Penolakan</label>
                     <textarea id="rejection-reason" name="rejection_reason" rows="2" maxlength="500" required placeholder="Jelaskan alasan transaksi ditolak...">{{ old('rejection_reason') }}</textarea>

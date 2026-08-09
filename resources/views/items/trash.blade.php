@@ -21,7 +21,7 @@
                                 @csrf
                                 <x-icon-action label="Pulihkan barang" icon="restore" variant="incoming" type="submit" />
                             </form>
-                            <form action="{{ route('items.force-delete', $item->id) }}" method="post" class="logout-form" onsubmit="return confirm('Hapus permanen barang ini?')">
+                            <form action="{{ route('items.force-delete', $item->id) }}" method="post" class="logout-form" data-confirm="Hapus permanen barang ini?" data-confirm-danger>
                                 @csrf
                                 @method('DELETE')
                                 <x-icon-action label="Hapus barang permanen" icon="delete" variant="danger" type="submit" />

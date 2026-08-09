@@ -80,7 +80,7 @@ class VerificationController extends Controller
     public function opname(string $token)
     {
         return view('verification.opname', [
-            'opname' => StockOpname::with(['item.category', 'item.location', 'user', 'verifier'])
+            'opname' => StockOpname::with(['item.category', 'item.location', 'location', 'user', 'verifier'])
                 ->where('verification_token', $token)
                 ->firstOrFail(),
         ]);

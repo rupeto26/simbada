@@ -2,7 +2,7 @@
 
 @section('content')
     <div class="page-head">
-        <h2>Catat Stock Opname</h2>
+        <div><h2>Catat Stock Opname</h2><p class="muted page-subtitle">Bandingkan stok sistem dengan jumlah barang aktual pada lokasi tertentu.</p></div>
         <a class="button secondary" href="{{ route('stock-opnames.index') }}">Kembali</a>
     </div>
     <form action="{{ route('stock-opnames.store') }}" method="post">
@@ -39,13 +39,13 @@
             <span>Stok sistem di lokasi</span>
             <strong id="system-stock">0</strong>
         </div>
-        <label style="display: flex; gap: 8px; align-items: center; font-weight: 600;">
-            <input name="apply_adjustment" type="checkbox" value="1" style="width: auto;" @checked(old('apply_adjustment'))>
+        <label class="checkbox-row">
+            <input name="apply_adjustment" type="checkbox" value="1" @checked(old('apply_adjustment'))>
             Terapkan penyesuaian ke stok sistem
         </label>
         <label for="notes">Catatan</label>
         <textarea id="notes" name="notes">{{ old('notes') }}</textarea>
-        <div class="actions" style="margin-top: 16px;">
+        <div class="actions form-actions">
             <button class="button" type="submit">Simpan Opname</button>
         </div>
     </form>

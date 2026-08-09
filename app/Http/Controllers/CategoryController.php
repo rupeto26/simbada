@@ -7,6 +7,7 @@ use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CategoryController extends Controller
 {
@@ -38,6 +39,31 @@ class CategoryController extends Controller
         return view('categories.create', [
             'parents' => Category::where('is_active', true)->orderBy('code')->orderBy('name')->get(),
         ]);
+    }
+
+    public function reference(): StreamedResponse
+    {
+        AuditLog::record('category.reference_download', 'Referensi kategori aktif diunduh.');
+
+        return response()->streamDownload(function () {
+            $handle = fopen('php://output', 'w');
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['category_code', 'category', 'level', 'usable_for_item_import', 'parent_code', 'parent', 'description']);
+
+            Category::with('parent')->where('is_active', true)->orderBy('code')->each(function (Category $category) use ($handle) {
+                fputcsv($handle, [
+                    $category->code,
+                    $category->name,
+                    filled($category->code) ? substr_count($category->code, '.') + 1 : null,
+                    filled($category->code) && substr_count($category->code, '.') === 4 ? 'ya' : 'tidak',
+                    $category->parent?->code,
+                    $category->parent?->name,
+                    $category->description,
+                ]);
+            });
+
+            fclose($handle);
+        }, 'referensi-kategori-aktif.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function store(Request $request)
@@ -81,7 +107,7 @@ class CategoryController extends Controller
         $categoryId = $category?->id;
 
         $data = $request->validate([
-            'parent_id' => ['nullable', 'exists:categories,id'],
+            'parent_id' => ['nullable', 'exists:categories,id,is_active,1'],
             'segment_code' => ['required', 'string', 'max:10', 'regex:/^[0-9]+$/'],
             'name' => ['required', 'string', 'max:100', Rule::unique('categories', 'name')->ignore($categoryId)],
             'description' => ['nullable', 'string', 'max:255'],

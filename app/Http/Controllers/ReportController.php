@@ -286,7 +286,7 @@ class ReportController extends Controller
             ->whereDate('movement_date', '>=', $filters['date_from'])
             ->whereDate('movement_date', '<=', $filters['date_to'])
             ->when($filters['item_id'], fn ($query, $itemId) => $query->where('item_id', $itemId))
-            ->when($filters['category_id'], fn ($query, $categoryId) => $query->whereHas('item', fn ($itemQuery) => $itemQuery->where('category_id', $categoryId)))
+            ->when(! $filters['item_id'] && $filters['category_id'], fn ($query) => $query->whereHas('item', fn ($itemQuery) => $itemQuery->where('category_id', $filters['category_id'])))
             ->groupBy(DB::raw($periodExpression))
             ->orderBy('period')
             ->get()
@@ -542,23 +542,9 @@ class ReportController extends Controller
 
     private function reportDefinition(string $key, string $title, string $description, array $headers, array $rows, string $excelRoute, string $pdfRoute, array $query = []): array
     {
-        $query = array_filter(array_merge($this->reportFilterQuery(), $query), fn ($value) => filled($value));
+        $query = array_filter($query, fn ($value) => filled($value));
 
         return compact('key', 'title', 'description', 'headers', 'rows', 'excelRoute', 'pdfRoute', 'query');
-    }
-
-    private function reportFilterQuery(): array
-    {
-        $trendFilters = $this->trendFilters();
-
-        return [
-            'analysis' => $this->analysisMode(),
-            'date_from' => $trendFilters['date_from'],
-            'date_to' => $trendFilters['date_to'],
-            'trend_group' => $trendFilters['group'],
-            'trend_category_id' => $trendFilters['category_id'],
-            'trend_item_id' => $trendFilters['item_id'],
-        ];
     }
 
     private function downloadXlsx(string $filename, string $sheetName, array $rows): BinaryFileResponse

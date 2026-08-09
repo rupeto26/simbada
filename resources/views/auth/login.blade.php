@@ -1,14 +1,21 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="auth-shell">
+    <div class="login-decorations" aria-hidden="true">
+        <img class="login-decoration login-decoration-lamps" src="/images/login-lamps-decoration.png" alt="">
+        <img class="login-decoration login-decoration-boxes" src="/images/login-boxes-decoration.png" alt="">
+        <img class="login-decoration login-decoration-trolley" src="/images/login-trolley-decoration.png" alt="">
+        <img class="login-decoration login-decoration-pallet" src="/images/login-pallet-decoration.png" alt="">
+        <img class="login-decoration login-decoration-safety" src="/images/login-safety-decoration.png" alt="">
+    </div>
+    <div class="auth-shell login-auth-shell">
         <section class="auth-intro">
             <h2>Sekretariat Direktorat Jenderal Penanganan Sengketa dan Konflik Pertanahan</h2>
             <div class="auth-visual">
                 <img src="/icons/simba-logo.png" alt="Logo SIMBADA-SKP">
             </div>
         </section>
-        <section>
+        <section class="auth-form-card">
             <h2>Login</h2>
             <form action="{{ route('login.store') }}" method="post">
                 @csrf

@@ -24,7 +24,12 @@
             </div>
             <div>
                 <label for="unit">Satuan</label>
-                <input id="unit" name="unit" value="{{ old('unit', 'pcs') }}" required>
+                <select id="unit" name="unit" required>
+                    <option value="">Pilih satuan</option>
+                    @foreach ($units as $unit)
+                        <option value="{{ $unit->symbol }}" @selected(old('unit', 'pcs') === $unit->symbol)>{{ $unit->name }} — {{ $unit->symbol }}</option>
+                    @endforeach
+                </select>
             </div>
             <div>
                 <label for="needed_date">Tanggal Dibutuhkan</label>

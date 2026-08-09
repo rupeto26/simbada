@@ -83,7 +83,7 @@
                     </select>
                 </div>
                 <div>
-                    <label for="analysis">Urutkan Top Barang Berdasarkan</label>
+                    <label for="analysis">Urutkan</label>
                     <select id="analysis" name="analysis">
                         <option value="quantity" @selected($selectedAnalysis === 'quantity')>Jumlah Barang</option>
                         <option value="frequency" @selected($selectedAnalysis === 'frequency')>Frekuensi</option>
@@ -245,24 +245,37 @@
         </div>
     @endif
 
-    <div class="page-head">
-        <h2>{{ $user->isPengguna() ? 'Aktivitas Saya' : 'Transaksi Terbaru' }}</h2>
-        @if ($user->isAdmin() || $user->isPengelola())
-            <a class="button secondary compact" href="{{ route('reports.show', 'movements') }}">Detail</a>
-        @else
-            <a class="button secondary compact" href="{{ route('movements.index') }}">Detail</a>
-        @endif
-    </div>
-    <div class="table-wrap">
-        <table class="readable-table dashboard-history-table">
-            <thead><tr><th>Tanggal</th><th>Barang</th><th>Tipe</th><th>Status</th><th>Jumlah</th><th>Stok Akhir</th><th>User</th></tr></thead>
-            <tbody>
-                @forelse ($recentMovements as $movement)
-                    <tr><td>{{ $movement->movement_date->format('d M Y') }}</td><td>{{ $movement->item?->name ?? '-' }}</td><td><span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}</span></td><td><span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span></td><td>{{ $movement->quantity }}</td><td>{{ $movement->stock_after }}</td><td>{{ $movement->user?->name ?? '-' }}</td></tr>
-                @empty
-                    <tr><td colspan="7"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16v10H4V7Zm4-3h8l4 3H4l4-3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><strong>Belum ada aktivitas</strong><p>Transaksi barang akan muncul di sini.</p></div></td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
+    <section class="card dashboard-recent-card">
+        <div class="card-head">
+            <div>
+                <h3>{{ $user->isPengguna() ? 'Aktivitas Saya' : 'Transaksi Terbaru' }}</h3>
+                <p class="muted">{{ $user->isPengguna() ? 'Riwayat transaksi yang terakhir Anda lakukan.' : 'Ringkasan transaksi masuk dan keluar paling baru.' }}</p>
+            </div>
+            @if ($user->isAdmin() || $user->isPengelola())
+                <a class="button secondary compact" href="{{ route('reports.show', 'movements') }}">Detail</a>
+            @else
+                <a class="button secondary compact" href="{{ route('movements.index') }}">Detail</a>
+            @endif
+        </div>
+        <div class="dashboard-table-scroll">
+            <table class="readable-table dashboard-history-table">
+                <thead><tr><th>Tanggal</th><th>Barang</th><th>Tipe</th><th>Status</th><th>Jumlah</th><th>Stok Akhir</th><th>User</th></tr></thead>
+                <tbody>
+                    @forelse ($recentMovements as $movement)
+                        <tr>
+                            <td>{{ $movement->movement_date->format('d M Y') }}</td>
+                            <td><strong title="{{ $movement->item?->name ?? '-' }}">{{ $movement->item?->name ?? '-' }}</strong></td>
+                            <td><span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}</span></td>
+                            <td><span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span></td>
+                            <td>{{ $movement->quantity }} {{ $movement->item?->unit }}</td>
+                            <td>{{ $movement->stock_after }} {{ $movement->item?->unit }}</td>
+                            <td><span class="dashboard-history-user" title="{{ $movement->user?->name ?? '-' }}">{{ $movement->user?->name ?? '-' }}</span></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16v10H4V7Zm4-3h8l4 3H4l4-3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><strong>Belum ada aktivitas</strong><p>Transaksi barang akan muncul di sini.</p></div></td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
 @endsection

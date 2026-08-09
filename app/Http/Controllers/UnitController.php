@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\ItemRequest;
+use App\Models\StockMovement;
 use App\Models\Unit;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class UnitController extends Controller
 {
@@ -27,6 +30,23 @@ class UnitController extends Controller
         return view('units.create');
     }
 
+    public function reference(): StreamedResponse
+    {
+        AuditLog::record('unit.reference_download', 'Referensi satuan aktif diunduh.');
+
+        return response()->streamDownload(function () {
+            $handle = fopen('php://output', 'w');
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['unit', 'name', 'description']);
+
+            Unit::where('is_active', true)->orderBy('name')->each(function (Unit $unit) use ($handle) {
+                fputcsv($handle, [$unit->symbol, $unit->name, $unit->description]);
+            });
+
+            fclose($handle);
+        }, 'referensi-satuan-aktif.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     public function store(Request $request)
     {
         $unit = Unit::create($this->validatedData($request));
@@ -43,12 +63,17 @@ class UnitController extends Controller
     public function update(Request $request, Unit $unit)
     {
         $data = $this->validatedData($request, $unit);
+        $previousSymbol = $unit->symbol;
         if (! $data['is_active'] && ($unit->stockItems()->exists() || $unit->purchaseItems()->exists())) {
             throw ValidationException::withMessages(['is_active' => 'Satuan yang masih digunakan barang tidak dapat dinonaktifkan.']);
         }
         $unit->update($data);
         $unit->stockItems()->update(['unit' => $unit->symbol]);
         $unit->purchaseItems()->update(['purchase_unit' => $unit->symbol]);
+        if ($previousSymbol !== $unit->symbol) {
+            ItemRequest::where('unit', $previousSymbol)->update(['unit' => $unit->symbol]);
+            StockMovement::where('input_unit', $previousSymbol)->update(['input_unit' => $unit->symbol]);
+        }
         AuditLog::record('unit.update', 'Satuan diperbarui: '.$unit->name, $unit);
 
         return redirect()->route('units.index')->with('success', 'Satuan berhasil diperbarui.');

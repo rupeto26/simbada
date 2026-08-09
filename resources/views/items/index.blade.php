@@ -123,7 +123,7 @@
                             <td class="actions">
                                 <x-icon-action :href="route('items.edit', $item)" label="Edit barang" icon="edit" variant="edit" />
                                 @if ($item->is_active)
-                                    <form action="{{ route('items.destroy', $item) }}" method="post" class="logout-form" onsubmit="return confirm('Nonaktifkan barang ini? Histori transaksi tetap tersimpan.')">
+                                    <form action="{{ route('items.destroy', $item) }}" method="post" class="logout-form" data-confirm="Nonaktifkan barang ini? Histori transaksi tetap tersimpan." data-confirm-danger>
                                         @csrf
                                         @method('DELETE')
                                         <x-icon-action label="Nonaktifkan barang" icon="disable" variant="danger" type="submit" />

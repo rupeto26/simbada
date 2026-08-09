@@ -5,7 +5,10 @@
         $selectedItemId = old('item_id', request('item_id'));
         $selectedLocationId = old('location_id', request('location_id'));
     @endphp
-    <h2>Catat Barang Masuk/Keluar</h2>
+    <div class="page-head">
+        <div><h2>Catat Barang Masuk/Keluar</h2><p class="muted page-subtitle">Pilih barang dan lokasi untuk mencatat perubahan stok.</p></div>
+        <a class="button secondary" href="{{ route('movements.index') }}">Kembali</a>
+    </div>
     @if (auth()->user()->isPengguna())
         <div class="alert success">Barang keluar akan mengikuti batas approval di master barang. Barang bernilai tinggi bisa wajib approval walaupun jumlahnya kecil.</div>
     @endif

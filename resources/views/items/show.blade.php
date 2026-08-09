@@ -1,8 +1,12 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="page-head">
-        <h2>{{ $item->name }}</h2>
+    <div class="page-head item-detail-head">
+        <div>
+            <p class="eyebrow">Detail Stok Barang</p>
+            <h2>{{ $item->name }}</h2>
+            <p class="muted item-detail-code">{{ $item->code }}</p>
+        </div>
         @if (auth()->user()->canManageItems())
             <div class="actions no-print">
                 <a class="button secondary" href="{{ route('items.label', $item) }}">Cetak Label</a>
@@ -15,28 +19,42 @@
             <img class="item-detail-image" src="{{ $item->image_url }}" alt="Foto {{ $item->name }}">
         </div>
     @endif
-    <div class="grid">
-        <div class="card"><p class="muted">Kode</p><h3>{{ $item->code }}</h3></div>
-        <div class="card"><p class="muted">Total Stok Semua Lokasi</p><h3>{{ $item->stock }} {{ $item->unit }}</h3></div>
-        <div class="card"><p class="muted">Konversi Pembelian</p><h3>{{ $item->purchase_unit ?? $item->unit }} = {{ $item->purchase_unit_conversion ?? 1 }} {{ $item->unit }}</h3></div>
-        <div class="card"><p class="muted">Kategori</p><h3>{{ $item->category?->name ?? '-' }}</h3></div>
-        <div class="card"><p class="muted">Lokasi</p><h3>{{ $item->location?->name ?? '-' }}</h3></div>
-        <div class="card"><p class="muted">Status</p><h3><span class="badge {{ $item->is_low_stock ? 'low' : 'ok' }}">{{ $item->is_low_stock ? 'Stok rendah' : 'Aman' }}</span></h3></div>
-        <div class="card"><p class="muted">Flag</p><h3>
-            @if ($item->is_priority)<span class="badge pending">Prioritas</span>@endif
-            @if ($item->is_special_order)<span class="badge role">Pesanan khusus</span>@endif
-            @unless ($item->is_priority || $item->is_special_order)<span class="muted">-</span>@endunless
-        </h3></div>
+    <div class="item-detail-summary">
+        <div class="card item-summary-card item-summary-stock">
+            <p class="muted">Total Stok</p>
+            <strong>{{ $item->stock }} <span>{{ $item->unit }}</span></strong>
+            <small>Akumulasi seluruh lokasi</small>
+        </div>
+        <div class="card item-summary-card">
+            <p class="muted">Kategori</p>
+            <strong>{{ $item->category?->name ?? 'Belum ditentukan' }}</strong>
+        </div>
+        <div class="card item-summary-card">
+            <p class="muted">Lokasi Utama</p>
+            <strong>{{ $item->location?->name ?? 'Belum ditentukan' }}</strong>
+        </div>
+        <div class="card item-summary-card">
+            <p class="muted">Konversi Pembelian</p>
+            <strong>{{ $item->purchase_unit ?? $item->unit }} = {{ $item->purchase_unit_conversion ?? 1 }} {{ $item->unit }}</strong>
+        </div>
+        <div class="card item-summary-card">
+            <p class="muted">Kondisi Stok</p>
+            <div class="item-summary-badges">
+                <span class="badge {{ $item->is_low_stock ? 'low' : 'ok' }}">{{ $item->is_low_stock ? 'Stok rendah' : 'Aman' }}</span>
+                @if ($item->is_priority)<span class="badge pending">Prioritas</span>@endif
+                @if ($item->is_special_order)<span class="badge role">Pesanan khusus</span>@endif
+            </div>
+        </div>
     </div>
-    <div class="card" style="margin-top: 16px;">
-        <div class="actions" style="justify-content: space-between;">
-            <div>
-                <p class="muted">Label Akses Barang</p>
-                <strong>{{ $detailUrl }}</strong>
-            </div>
-            <div aria-label="QR Code barang">
+    <div class="card item-access-card">
+        <div class="item-access-copy">
+            <p class="eyebrow">Label Akses Barang</p>
+            <h3>Pindai untuk membuka detail stok</h3>
+            <p class="muted">Gunakan QR ini pada label rak atau barang agar detail stok dapat ditemukan lebih cepat.</p>
+            <a href="{{ $detailUrl }}">{{ $detailUrl }}</a>
+        </div>
+        <div class="item-access-qr" aria-label="QR Code barang">
                 {!! $qrSvg !!}
-            </div>
         </div>
     </div>
     <h2>Stok Per Lokasi</h2>
@@ -60,7 +78,12 @@
             </tbody>
         </table>
     </div>
-    <p>{{ $item->description }}</p>
+    @if ($item->description)
+        <section class="card item-description-card">
+            <p class="eyebrow">Deskripsi Barang</p>
+            <p>{{ $item->description }}</p>
+        </section>
+    @endif
     <h2>Riwayat Keluar Masuk</h2>
     <div class="table-wrap">
         <table class="readable-table item-history-table">

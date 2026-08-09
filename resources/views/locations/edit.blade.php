@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <h2>Edit Lokasi</h2>
+    <div class="page-head"><div><h2>Edit Lokasi</h2><p class="muted page-subtitle">Perbarui nama dan keterangan lokasi penyimpanan.</p></div><a class="button secondary" href="{{ route('locations.index') }}">Kembali</a></div>
     <form action="{{ route('locations.update', $location) }}" method="post">
         @csrf
         @method('PUT')

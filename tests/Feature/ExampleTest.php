@@ -146,6 +146,30 @@ class ExampleTest extends TestCase
         $this->assertSame('approved', $itemRequest->fresh()->status);
     }
 
+    public function test_admin_can_save_item_request_notes_without_changing_status(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $itemRequest = \App\Models\ItemRequest::create([
+            'user_id' => $admin->id,
+            'requested_name' => 'Kertas A4',
+            'quantity' => 1,
+            'unit' => 'rim',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('item-requests.review', $itemRequest), [
+                'status' => 'pending',
+                'admin_notes' => 'Dicarikan merek yang sesuai.',
+            ])
+            ->assertSessionHas('success', 'Catatan tindak lanjut berhasil disimpan.');
+
+        $itemRequest->refresh();
+        $this->assertSame('pending', $itemRequest->status);
+        $this->assertSame('Dicarikan merek yang sesuai.', $itemRequest->admin_notes);
+        $this->assertSame($admin->id, $itemRequest->reviewed_by);
+    }
+
     public function test_admin_can_open_management_pages(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

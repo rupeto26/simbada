@@ -75,7 +75,7 @@
                             @endif
                             <x-icon-action :href="route('users.edit', $user)" label="Edit user" icon="edit" variant="edit" />
                             @if ($user->is_active)
-                                <form action="{{ route('users.destroy', $user) }}" method="post" class="logout-form" onsubmit="return confirm('Nonaktifkan user ini? Histori transaksi tetap tersimpan.')">
+                                <form action="{{ route('users.destroy', $user) }}" method="post" class="logout-form" data-confirm="Nonaktifkan user ini? Histori transaksi tetap tersimpan." data-confirm-danger>
                                     @csrf
                                     @method('DELETE')
                                     <x-icon-action label="Nonaktifkan user" icon="disable" variant="danger" type="submit" />

@@ -24,7 +24,7 @@ class ItemImportController extends Controller
         return response()->streamDownload(function () {
             $handle = fopen('php://output', 'w');
             fputcsv($handle, ['code', 'name', 'category_code', 'category', 'location', 'unit', 'purchase_unit', 'purchase_unit_conversion', 'stock', 'minimum_stock', 'approval_threshold', 'is_priority', 'is_special_order', 'description']);
-            fputcsv($handle, ['', 'Contoh Barang', '1.01.03.01.001', 'Alat Tulis', 'Rak A', 'pcs', 'lusin', '12', '10', '3', '10', '0', '0', 'Contoh deskripsi']);
+            fputcsv($handle, ['', 'Contoh Barang', '1.01.03.01.001', 'Alat Tulis', '', 'pcs', 'lusin', '12', '10', '3', '10', '0', '0', 'Contoh deskripsi']);
             fclose($handle);
         }, 'template-import-barang.csv');
     }
@@ -66,11 +66,20 @@ class ItemImportController extends Controller
             $code = blank($data['code'] ?? null)
                 ? $this->generateItemCode($category)
                 : trim($data['code']);
-            $locationId = blank($data['location'] ?? null)
-                ? null
-                : Location::firstOrCreate(['name' => trim($data['location'])], ['is_active' => true])->id;
-            $stockUnit = Unit::findOrCreateBySymbol($data['unit'] ?? 'pcs');
-            $purchaseUnit = Unit::findOrCreateBySymbol($data['purchase_unit'] ?? ($data['unit'] ?? 'pcs'));
+            $locationId = $this->resolveLocationId($data);
+            if (filled($data['location'] ?? null) && ! $locationId) {
+                $skipped++;
+                continue;
+            }
+            $stockSymbol = mb_strtolower(trim((string) ($data['unit'] ?? 'pcs')));
+            $purchaseSymbol = mb_strtolower(trim((string) ($data['purchase_unit'] ?? $stockSymbol)));
+            $stockUnit = Unit::where('symbol', $stockSymbol)->where('is_active', true)->first();
+            $purchaseUnit = Unit::where('symbol', $purchaseSymbol)->where('is_active', true)->first();
+
+            if (! $stockUnit || ! $purchaseUnit) {
+                $skipped++;
+                continue;
+            }
 
             $item = Item::updateOrCreate(['code' => $code], [
                 'name' => trim($data['name']),
@@ -116,6 +125,9 @@ class ItemImportController extends Controller
         $rows = [];
         $errors = [];
         $line = 1;
+        $activeUnits = Unit::where('is_active', true)->pluck('symbol')
+            ->map(fn ($symbol) => mb_strtolower(trim((string) $symbol)))
+            ->all();
 
         while (($row = fgetcsv($handle)) !== false) {
             $line++;
@@ -128,6 +140,25 @@ class ItemImportController extends Controller
 
             if (blank($data['code'] ?? null) && blank($data['category_code'] ?? null)) {
                 $errors[] = "Baris {$line}: isi code barang atau category_code untuk generate otomatis.";
+            }
+
+            $category = $this->resolveCategory($data);
+            if (! $this->isItemCategory($category)) {
+                $categoryReference = trim((string) ($data['category_code'] ?? $data['category'] ?? '-'));
+                $errors[] = "Baris {$line}: kategori '{$categoryReference}' tidak tersedia, nonaktif, atau bukan kategori barang pada Master Kategori.";
+            }
+
+            if (filled($data['location'] ?? null) && ! $this->resolveLocationId($data)) {
+                $errors[] = "Baris {$line}: lokasi '".trim((string) $data['location'])."' tidak tersedia atau nonaktif pada Master Lokasi.";
+            }
+
+            $stockSymbol = mb_strtolower(trim((string) ($data['unit'] ?? 'pcs')));
+            $purchaseSymbol = mb_strtolower(trim((string) ($data['purchase_unit'] ?? $stockSymbol)));
+            if (! in_array($stockSymbol, $activeUnits, true)) {
+                $errors[] = "Baris {$line}: satuan stok '{$stockSymbol}' tidak tersedia atau nonaktif pada Master Satuan.";
+            }
+            if (! in_array($purchaseSymbol, $activeUnits, true)) {
+                $errors[] = "Baris {$line}: satuan pembelian '{$purchaseSymbol}' tidak tersedia atau nonaktif pada Master Satuan.";
             }
         }
 
@@ -156,7 +187,9 @@ class ItemImportController extends Controller
     private function resolveCategory(array $data): ?Category
     {
         if (! blank($data['category_code'] ?? null)) {
-            $category = Category::where('code', trim($data['category_code']))->first();
+            $category = Category::where('code', trim($data['category_code']))
+                ->where('is_active', true)
+                ->first();
             if ($category) {
                 return $category;
             }
@@ -166,19 +199,20 @@ class ItemImportController extends Controller
             return null;
         }
 
-        $category = Category::firstOrCreate(
-            ['name' => trim($data['category'])],
-            [
-                'code' => blank($data['category_code'] ?? null) ? null : trim($data['category_code']),
-                'is_active' => true,
-            ]
-        );
+        return Category::where('name', trim($data['category']))
+            ->where('is_active', true)
+            ->first();
+    }
 
-        if (blank($category->code) && ! blank($data['category_code'] ?? null)) {
-            $category->update(['code' => trim($data['category_code'])]);
+    private function resolveLocationId(array $data): ?int
+    {
+        if (blank($data['location'] ?? null)) {
+            return null;
         }
 
-        return $category;
+        return Location::where('name', trim($data['location']))
+            ->where('is_active', true)
+            ->value('id');
     }
 
     private function generateItemCode(Category $category): string

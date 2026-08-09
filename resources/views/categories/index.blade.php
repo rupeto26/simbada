@@ -3,7 +3,10 @@
 @section('content')
     <div class="page-head">
         <h2>Kategori Barang</h2>
-        <a class="button" href="{{ route('categories.create') }}">Tambah Kategori</a>
+        <div class="actions">
+            <a class="button secondary" href="{{ route('categories.reference') }}">Download Referensi</a>
+            <a class="button" href="{{ route('categories.create') }}">Tambah Kategori</a>
+        </div>
     </div>
     <form method="get" class="filter-form">
         <details class="filter-panel" open>
@@ -54,7 +57,7 @@
                         <td class="actions">
                             <x-icon-action :href="route('categories.edit', $category)" label="Edit kategori" icon="edit" variant="edit" />
                             @if ($category->is_active)
-                                <form action="{{ route('categories.destroy', $category) }}" method="post" class="logout-form" onsubmit="return confirm('Nonaktifkan kategori ini? Barang lama tetap menyimpan kategori tersebut.')">
+                                <form action="{{ route('categories.destroy', $category) }}" method="post" class="logout-form" data-confirm="Nonaktifkan kategori ini? Barang lama tetap menyimpan kategori tersebut." data-confirm-danger>
                                     @csrf
                                     @method('DELETE')
                                     <x-icon-action label="Nonaktifkan kategori" icon="disable" variant="danger" type="submit" />
