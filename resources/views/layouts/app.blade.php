@@ -24,30 +24,22 @@
             </a>
             @auth
                 @php
-                    $pendingUserCount = auth()->user()->isAdmin() ? \App\Models\User::where('status', 'pending')->count() : 0;
-                    $pendingMovementCount = auth()->user()->isAdmin() ? \App\Models\StockMovement::where('status', 'pending')->count() : 0;
-                    $pendingItemRequestCount = (auth()->user()->isAdmin() || auth()->user()->isPengelola()) ? \App\Models\ItemRequest::where('status', 'pending')->count() : 0;
-                    $unverifiedMovementCount = auth()->user()->canVerifyStockActivity() ? \App\Models\StockMovement::whereNull('verified_at')->count() : 0;
-                    $unverifiedOpnameCount = auth()->user()->canVerifyStockActivity() ? \App\Models\StockOpname::whereNull('verified_at')->count() : 0;
-                    $lowStockCount = auth()->user()->isPengguna() ? 0 : \App\Models\Item::where('is_active', true)->whereColumn('stock', '<=', 'minimum_stock')->count();
-                    $notificationCount = $pendingUserCount + $pendingMovementCount + $pendingItemRequestCount + $lowStockCount + $unverifiedMovementCount + $unverifiedOpnameCount;
-                    $loginSummaryItems = [];
-                    if (auth()->user()->isAdmin()) {
-                        $loginSummaryItems[] = ['label' => 'User menunggu approval', 'count' => $pendingUserCount, 'url' => route('users.index')];
-                        $loginSummaryItems[] = ['label' => 'Transaksi menunggu approval', 'count' => $pendingMovementCount, 'url' => route('movements.index', ['status' => 'pending'])];
-                    }
-                    if (auth()->user()->isAdmin() || auth()->user()->isPengelola()) {
-                        $loginSummaryItems[] = ['label' => 'Request barang pending', 'count' => $pendingItemRequestCount, 'url' => route('item-requests.index', ['status' => 'pending'])];
-                        $loginSummaryItems[] = ['label' => 'Barang stok rendah', 'count' => $lowStockCount, 'url' => route('stock.index', ['status' => 'low'])];
-                    }
-                    if (auth()->user()->canVerifyStockActivity()) {
-                        $loginSummaryItems[] = ['label' => 'Transaksi perlu verifikasi QR', 'count' => $unverifiedMovementCount, 'url' => route('verify.scan')];
-                        $loginSummaryItems[] = ['label' => 'Stock opname perlu verifikasi QR', 'count' => $unverifiedOpnameCount, 'url' => route('verify.scan')];
-                    }
-                    if (auth()->user()->isPengguna()) {
-                        $loginSummaryItems[] = ['label' => 'Transaksi barang Anda', 'count' => \App\Models\StockMovement::where('user_id', auth()->id())->count(), 'url' => route('movements.index')];
-                        $loginSummaryItems[] = ['label' => 'Request barang Anda', 'count' => \App\Models\ItemRequest::where('user_id', auth()->id())->count(), 'url' => route('item-requests.index')];
-                    }
+                    $notificationService = app(\App\Services\NotificationService::class);
+                    $notificationItems = $notificationService->withReadState(auth()->user(), $notificationService->items(auth()->user()));
+                    $notificationCounts = $notificationService->counts(auth()->user());
+                    $unreadNotificationItems = $notificationItems->where('is_read', false)->values();
+                    $notificationCount = $unreadNotificationItems->count();
+                    $latestNotificationItems = $unreadNotificationItems->take(6);
+                    $loginSummaryItems = collect($notificationService->summary(auth()->user(), $unreadNotificationItems))
+                        ->where('count', '>', 0)
+                        ->values()
+                        ->all();
+                    $pendingUserCount = $notificationCounts['user'];
+                    $pendingMovementCount = $notificationCounts['movement'];
+                    $pendingItemRequestCount = $notificationCounts['request'];
+                    $lowStockCount = $notificationCounts['stock'];
+                    $unverifiedMovementCount = $notificationCounts['verification-movement'];
+                    $unverifiedOpnameCount = $notificationCounts['verification-opname'];
                 @endphp
                 <input id="menu-toggle" class="menu-toggle" type="checkbox">
                 <label for="menu-toggle" class="menu-button">Menu</label>
@@ -87,12 +79,32 @@
                     @endif
                 </nav>
                 <div class="profile-menu">
-                    <a class="notification-bell {{ request()->routeIs('notifications.*') ? 'active' : '' }}" href="{{ route('notifications.index') }}" aria-label="Notifikasi{{ $notificationCount ? ': '.$notificationCount : '' }}" title="Notifikasi">
-                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        @if ($notificationCount)
-                            <span>{{ $notificationCount > 99 ? '99+' : $notificationCount }}</span>
-                        @endif
-                    </a>
+                    <details class="notification-dropdown">
+                        <summary class="notification-bell {{ request()->routeIs('notifications.*') ? 'active' : '' }}" aria-label="Notifikasi{{ $notificationCount ? ': '.$notificationCount : '' }}" title="Notifikasi">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            @if ($notificationCount)
+                                <span>{{ $notificationCount > 99 ? '99+' : $notificationCount }}</span>
+                            @endif
+                        </summary>
+                        <div class="notification-panel">
+                            <div class="notification-panel-head"><strong>Notifikasi</strong><span>{{ $notificationCount }}</span></div>
+                            <div class="notification-panel-list">
+                                @forelse ($latestNotificationItems as $notification)
+                                    <form action="{{ route('notifications.open', $notification['key']) }}" method="post">
+                                        @csrf
+                                        <button type="submit">
+                                            <strong>{{ $notification['title'] }}</strong>
+                                            <span>{{ $notification['message'] }}</span>
+                                            <time>{{ $notification['occurred_at']?->timezone('Asia/Jakarta')->format('d M Y H:i') }} WIB</time>
+                                        </button>
+                                    </form>
+                                @empty
+                                    <p class="muted">Tidak ada notifikasi aktif.</p>
+                                @endforelse
+                            </div>
+                            <a class="button" href="{{ route('notifications.index') }}">Lihat Semua Notifikasi</a>
+                        </div>
+                    </details>
                     <details class="profile-dropdown">
                         <summary class="profile-card">
                             @include('components.role-avatar', ['role' => auth()->user()->role])

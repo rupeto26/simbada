@@ -41,6 +41,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/', HomeController::class)->name('home');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::get('notifications', [NotificationCenterController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/read-all', [NotificationCenterController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('notifications/{key}/open', [NotificationCenterController::class, 'open'])->where('key', '[a-f0-9]{64}')->name('notifications.open');
+    Route::post('notifications/{key}/read', [NotificationCenterController::class, 'read'])->where('key', '[a-f0-9]{64}')->name('notifications.read');
     Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index')->middleware('role:admin');

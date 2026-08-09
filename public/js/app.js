@@ -301,8 +301,8 @@ const savedTheme = localStorage.getItem('simba-theme');
                 return;
             }
 
-            const activeDropdown = event.target.closest('details.nav-dropdown, details.profile-dropdown');
-            document.querySelectorAll('details.nav-dropdown[open], details.profile-dropdown[open]').forEach(function (dropdown) {
+            const activeDropdown = event.target.closest('details.nav-dropdown, details.profile-dropdown, details.notification-dropdown');
+            document.querySelectorAll('details.nav-dropdown[open], details.profile-dropdown[open], details.notification-dropdown[open]').forEach(function (dropdown) {
                 if (dropdown !== activeDropdown) {
                     dropdown.open = false;
                 }
@@ -330,11 +330,11 @@ const savedTheme = localStorage.getItem('simba-theme');
 
         document.addEventListener('toggle', function (event) {
             const dropdown = event.target;
-            if (!dropdown.matches?.('details.nav-dropdown, details.profile-dropdown') || !dropdown.open) {
+            if (!dropdown.matches?.('details.nav-dropdown, details.profile-dropdown, details.notification-dropdown') || !dropdown.open) {
                 return;
             }
 
-            document.querySelectorAll('details.nav-dropdown[open], details.profile-dropdown[open]').forEach(function (otherDropdown) {
+            document.querySelectorAll('details.nav-dropdown[open], details.profile-dropdown[open], details.notification-dropdown[open]').forEach(function (otherDropdown) {
                 if (otherDropdown !== dropdown) {
                     otherDropdown.open = false;
                 }
