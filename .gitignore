@@ -15,6 +15,11 @@
 /database/*.db
 *.sql
 *.sql.gz
+# Keep reviewed deployment scripts, but never commit database dumps.
+!/database/production/*.sql
+/database/production/simba_phpmyadmin.sql
+/database/production/*dump*.sql
+/database/production/*backup*.sql
 
 # Laravel runtime data
 /bootstrap/cache/*
@@ -33,7 +38,8 @@
 !/storage/logs/.gitignore
 /storage/pail
 /public/storage
-/public/uploads/items/*
+/public/uploads/*
+!/public/uploads/.gitignore
 /public/hot
 
 # Frontend dependencies (compiled public/build may be committed for cPanel)
@@ -57,6 +63,15 @@
 /.composer-cache/
 /coverage/
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
 
 # IDE, operating system, and local agent settings
 /.agents/
@@ -72,5 +87,5 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 
-# public/build/ is intentionally tracked so cPanel does not require Node.js.
-# vendor/ must be supplied through a deployment ZIP/artifact on hosts without Composer.
+# package-lock.json and public/build/ must be committed so cPanel does not need Node.js.
+# vendor/ stays local and must be supplied through a deployment artifact when Composer is unavailable.
