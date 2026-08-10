@@ -18,9 +18,9 @@
             @if ($user->isAdmin() || $user->isVerifikator())
                 <a class="button secondary" href="{{ route('verify.scan') }}"><x-button-icon icon="scan" />Scan Verifikasi</a>
             @endif
-            @unless ($user->isVerifikator())
+            @if ($user->canReceiveStock() || $user->canUseStock())
                 <a class="button" href="{{ route('movements.create') }}">Catat Transaksi</a>
-            @endunless
+            @endif
         </div>
     </div>
 
@@ -266,7 +266,15 @@
                             <td>{{ $movement->movement_date->format('d M Y') }}</td>
                             <td><strong title="{{ $movement->item?->name ?? '-' }}">{{ $movement->item?->name ?? '-' }}</strong></td>
                             <td><span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}</span></td>
-                            <td><span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span></td>
+                            <td>
+                                @if ($movement->isCorrection())
+                                    <span class="badge corrected">Koreksi</span>
+                                @elseif ($movement->correctionMovement)
+                                    <span class="badge corrected">Dikoreksi</span>
+                                @else
+                                    <span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span>
+                                @endif
+                            </td>
                             <td>{{ $movement->quantity }} {{ $movement->item?->unit }}</td>
                             <td>{{ $movement->stock_after }} {{ $movement->item?->unit }}</td>
                             <td><span class="dashboard-history-user" title="{{ $movement->user?->name ?? '-' }}">{{ $movement->user?->name ?? '-' }}</span></td>

@@ -106,7 +106,7 @@
                                 @if (auth()->user()->canReceiveStock())
                                     <x-icon-action :href="route('movements.create', ['item_id' => $item->id, 'type' => 'in'])" label="Barang masuk" icon="incoming" variant="incoming" />
                                 @endif
-                                @if (auth()->user()->canUseStock())
+                                @if (auth()->user()->canUseStock() && $item->stock > 0)
                                     <x-icon-action :href="route('movements.create', ['item_id' => $item->id, 'type' => 'out'])" label="Barang keluar" icon="outgoing" variant="outgoing" />
                                 @endif
                             </td>

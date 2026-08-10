@@ -54,7 +54,7 @@ class NotificationService
         }
 
         if ($user->canVerifyStockActivity()) {
-            StockMovement::with('item')->where('status', 'approved')->whereNotNull('verification_token')->whereNull('verified_at')->latest()->when($limitPerType, fn ($query) => $query->limit($limitPerType))->get()->each(
+            StockMovement::with('item')->where('status', 'approved')->whereDoesntHave('correctionMovement')->whereNotNull('verification_token')->whereNull('verified_at')->latest()->when($limitPerType, fn ($query) => $query->limit($limitPerType))->get()->each(
                 fn (StockMovement $movement) => $items->push($this->entry(
                     'verification-movement', 'Transaksi siap diverifikasi',
                     $this->movementLabel($movement).' telah disetujui dan menunggu verifikasi.',
@@ -72,11 +72,11 @@ class NotificationService
         }
 
         if ($user->isPengguna()) {
-            StockMovement::with('item')->where('user_id', $user->id)->latest('updated_at')->limit($limitPerType ?? 20)->get()->each(
+            StockMovement::with(['item', 'correctionMovement'])->where('user_id', $user->id)->latest('updated_at')->limit($limitPerType ?? 20)->get()->each(
                 fn (StockMovement $movement) => $items->push($this->entry(
-                    'my-movement', 'Status transaksi: '.$this->statusLabel($movement->status),
-                    $this->movementLabel($movement).' berstatus '.$this->statusLabel($movement->status).'.',
-                    $movement->updated_at, route('movements.receipt', $movement), 'Detail Transaksi', $movement->status
+                    'my-movement', 'Status transaksi: '.$this->movementStatusLabel($movement),
+                    $this->movementLabel($movement).' berstatus '.$this->movementStatusLabel($movement).'.',
+                    $movement->updated_at, route('movements.receipt', $movement), 'Detail Transaksi', $movement->correctionMovement ? 'corrected' : $movement->status
                 ))
             );
 
@@ -143,7 +143,7 @@ class NotificationService
             'movement' => $user->isAdmin() ? StockMovement::where('status', 'pending')->count() : 0,
             'request' => $user->isAdmin() || $user->isPengelola() ? ItemRequest::where('status', 'pending')->count() : 0,
             'stock' => $user->isAdmin() || $user->isPengelola() ? Item::where('is_active', true)->whereColumn('stock', '<=', 'minimum_stock')->count() : 0,
-            'verification-movement' => $user->canVerifyStockActivity() ? StockMovement::where('status', 'approved')->whereNotNull('verification_token')->whereNull('verified_at')->count() : 0,
+            'verification-movement' => $user->canVerifyStockActivity() ? StockMovement::where('status', 'approved')->whereDoesntHave('correctionMovement')->whereNotNull('verification_token')->whereNull('verified_at')->count() : 0,
             'verification-opname' => $user->canVerifyStockActivity() ? StockOpname::whereNotNull('verification_token')->whereNull('verified_at')->count() : 0,
             'my-movement' => $user->isPengguna() ? min(20, StockMovement::where('user_id', $user->id)->count()) : 0,
             'my-request' => $user->isPengguna() ? min(20, ItemRequest::where('user_id', $user->id)->count()) : 0,
@@ -227,7 +227,13 @@ class NotificationService
             'approved' => 'Disetujui',
             'rejected' => 'Ditolak',
             'fulfilled' => 'Terpenuhi',
+            'cancelled' => 'Dibatalkan',
             default => 'Menunggu',
         };
+    }
+
+    private function movementStatusLabel(StockMovement $movement): string
+    {
+        return $movement->correctionMovement ? 'Dikoreksi' : $this->statusLabel($movement->status);
     }
 }

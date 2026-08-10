@@ -33,6 +33,10 @@ class StockOpnameController extends Controller
 
     public function store(Request $request)
     {
+        if (! $request->user()->isAdmin()) {
+            $request->merge(['opname_date' => now()->toDateString()]);
+        }
+
         $data = $request->validate([
             'item_id' => ['required', 'exists:items,id,is_active,1'],
             'location_id' => ['required', 'exists:locations,id,is_active,1'],
@@ -128,7 +132,7 @@ class StockOpnameController extends Controller
     private function qrSvg(string $value): string
     {
         $builder = new Builder(
-            writer: new SvgWriter(),
+            writer: new SvgWriter,
             data: $value,
             size: 180,
             margin: 10
@@ -136,5 +140,4 @@ class StockOpnameController extends Controller
 
         return $builder->build()->getString();
     }
-
 }

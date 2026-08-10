@@ -34,6 +34,11 @@
                     </div>
                 </div>
                 <div class="verification-cell {{ $movement->verified_at ? '' : 'verification-wide' }}"><dt>Tipe</dt><dd>{{ $movement->type === 'in' ? 'Barang Masuk' : 'Barang Keluar' }}</dd></div>
+                @if ($movement->isCorrection())
+                    <div class="verification-cell"><dt>Mengoreksi</dt><dd>#{{ $movement->originalMovement?->transactionNumber() }}</dd></div>
+                @elseif ($movement->correctionMovement)
+                    <div class="verification-cell"><dt>Dikoreksi Oleh</dt><dd>#{{ $movement->correctionMovement->transactionNumber() }}</dd></div>
+                @endif
                 @if ($movement->verified_at)
                     <div class="verification-cell"><dt>Waktu Verifikasi</dt><dd>{{ $movement->verified_at->timezone('Asia/Jakarta')->format('d M Y H:i') }} WIB</dd></div>
                 @endif
@@ -50,7 +55,7 @@
                 @auth
                     @if (auth()->user()->canVerifyStockActivity())
                         <div class="actions">
-                            @if (! $movement->isVerified() && $movement->status === 'approved' && $integrityValid)
+                            @if (! $movement->isVerified() && $movement->status === 'approved' && ! $movement->correctionMovement && $integrityValid)
                                 <form action="{{ route('verify.movement.store', $movement) }}" method="post" class="logout-form">
                                     @csrf
                                     <button class="button" type="submit">Verifikasi Transaksi</button>

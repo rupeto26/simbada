@@ -22,9 +22,8 @@ class StockMovementController extends Controller
         $user = request()->user();
 
         return view('movements.index', [
-            'movements' => StockMovement::with(['item', 'location', 'user', 'approver'])
-                ->when($user->isPengguna(), fn ($query) => $query->where('user_id', $user->id))
-                ->when($user->isPengelola(), fn ($query) => $query->where('type', 'in'))
+            'movements' => StockMovement::with(['item', 'location', 'user', 'approver', 'correctionMovement', 'originalMovement'])
+                ->visibleTo($user)
                 ->when(request('item_id'), fn ($query, $itemId) => $query->where('item_id', $itemId))
                 ->when(request('location_id'), fn ($query, $locationId) => $query->where('location_id', $locationId))
                 ->when(request('user_id') && $user->isAdmin(), fn ($query) => $query->where('user_id', request('user_id')))
@@ -64,6 +63,9 @@ class StockMovementController extends Controller
 
     public function receipt(StockMovement $movement)
     {
+        $movement->load(['originalMovement', 'correctionMovement']);
+        $this->authorizeView($movement);
+
         $generatedDocumentNumber = blank($movement->document_number);
         $movement->ensureDocumentNumber();
 
@@ -76,7 +78,7 @@ class StockMovementController extends Controller
         }
 
         return view('movements.receipt', [
-            'movement' => $movement->load(['item.category', 'item.location', 'location', 'user', 'approver', 'verifier']),
+            'movement' => $movement->load(['item.category', 'item.location', 'location', 'user', 'approver', 'verifier', 'canceller', 'correctionMovement', 'originalMovement']),
             'verificationUrl' => route('verify.movement', $movement->verification_token),
             'qrSvg' => $this->qrSvg(route('verify.movement', $movement->verification_token)),
         ]);
@@ -275,6 +277,119 @@ class StockMovementController extends Controller
         return back()->with('success', 'Transaksi barang keluar ditolak.');
     }
 
+    public function cancel(StockMovement $movement)
+    {
+        abort_unless($movement->user_id === request()->user()->id, 403);
+
+        $validated = request()->validate([
+            'cancellation_reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        DB::transaction(function () use ($movement, $validated) {
+            $lockedMovement = StockMovement::whereKey($movement->id)->lockForUpdate()->firstOrFail();
+
+            if (! $lockedMovement->isPending()) {
+                throw ValidationException::withMessages([
+                    'movement' => 'Hanya transaksi yang masih menunggu yang dapat dibatalkan.',
+                ]);
+            }
+
+            $lockedMovement->update([
+                'status' => 'cancelled',
+                'cancelled_by' => request()->user()->id,
+                'cancelled_at' => now(),
+                'cancellation_reason' => $validated['cancellation_reason'],
+            ]);
+            $lockedMovement->issueDocumentSignature();
+
+            AuditLog::record('movement.cancel', 'Pengajuan transaksi dibatalkan oleh pembuat.', $lockedMovement, [
+                'reason' => $validated['cancellation_reason'],
+            ]);
+        });
+
+        return back()->with('success', 'Pengajuan transaksi berhasil dibatalkan. Stok tidak berubah.');
+    }
+
+    public function correct(StockMovement $movement)
+    {
+        abort_unless(request()->user()->isAdmin(), 403);
+
+        $validated = request()->validate([
+            'correction_reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $correction = DB::transaction(function () use ($movement, $validated) {
+            $original = StockMovement::whereKey($movement->id)->lockForUpdate()->firstOrFail();
+
+            if ($original->status !== 'approved') {
+                throw ValidationException::withMessages([
+                    'movement' => 'Hanya transaksi yang sudah disetujui yang dapat dikoreksi.',
+                ]);
+            }
+
+            if ($original->isCorrection() || StockMovement::where('reversal_of_id', $original->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'movement' => 'Transaksi ini merupakan koreksi atau sudah pernah dikoreksi.',
+                ]);
+            }
+
+            $item = Item::whereKey($original->item_id)->lockForUpdate()->firstOrFail();
+            $itemStock = ItemStock::where('item_id', $original->item_id)
+                ->where('location_id', $original->location_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $correctionType = $original->type === 'in' ? 'out' : 'in';
+            $stockBefore = (int) $itemStock->stock;
+
+            if ($correctionType === 'out' && $original->quantity > $stockBefore) {
+                throw ValidationException::withMessages([
+                    'movement' => 'Stok saat ini tidak cukup untuk membalik transaksi barang masuk tersebut.',
+                ]);
+            }
+
+            $stockAfter = $correctionType === 'in'
+                ? $stockBefore + $original->quantity
+                : $stockBefore - $original->quantity;
+
+            $itemStock->update(['stock' => $stockAfter]);
+            $item->syncTotalStock();
+
+            $correction = StockMovement::create([
+                'reversal_of_id' => $original->id,
+                'item_id' => $original->item_id,
+                'location_id' => $original->location_id,
+                'user_id' => request()->user()->id,
+                'type' => $correctionType,
+                'status' => 'approved',
+                'approved_by' => request()->user()->id,
+                'approved_at' => now(),
+                'quantity' => $original->quantity,
+                'input_quantity' => $original->quantity,
+                'input_unit' => $item->unit,
+                'unit_conversion' => 1,
+                'stock_before' => $stockBefore,
+                'stock_after' => $stockAfter,
+                'movement_date' => now()->toDateString(),
+                'reference' => 'KOREKSI-'.$original->transactionNumber(),
+                'notes' => 'Koreksi transaksi #'.$original->transactionNumber(),
+                'correction_reason' => $validated['correction_reason'],
+                'verification_token' => (string) Str::uuid(),
+            ]);
+            $correction->issueDocumentSignature();
+
+            AuditLog::record('movement.correct', 'Transaksi dikoreksi melalui transaksi pembalik.', $original, [
+                'correction_id' => $correction->id,
+                'correction_document_number' => $correction->transactionNumber(),
+                'reason' => $validated['correction_reason'],
+            ]);
+
+            return $correction;
+        });
+
+        return redirect()->route('movements.receipt', $correction)
+            ->with('success', 'Transaksi pembalik berhasil dibuat dan stok telah dikoreksi. Dokumen koreksi perlu diverifikasi.');
+    }
+
     private function allowedTypes(): array
     {
         $user = request()->user();
@@ -294,10 +409,16 @@ class StockMovementController extends Controller
         return [];
     }
 
+    private function authorizeView(StockMovement $movement): void
+    {
+        $user = request()->user();
+        abort_unless($movement->isVisibleTo($user), 403);
+    }
+
     private function qrSvg(string $value): string
     {
         $builder = new Builder(
-            writer: new SvgWriter(),
+            writer: new SvgWriter,
             data: $value,
             size: 180,
             margin: 10
@@ -305,5 +426,4 @@ class StockMovementController extends Controller
 
         return $builder->build()->getString();
     }
-
 }

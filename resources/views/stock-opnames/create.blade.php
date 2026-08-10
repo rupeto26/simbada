@@ -28,7 +28,18 @@
             </div>
             <div>
                 <label for="opname_date">Tanggal</label>
-                <input id="opname_date" name="opname_date" type="date" max="{{ now()->toDateString() }}" value="{{ old('opname_date', now()->toDateString()) }}" required>
+                <input
+                    id="opname_date"
+                    name="opname_date"
+                    type="date"
+                    max="{{ now()->toDateString() }}"
+                    value="{{ auth()->user()->isAdmin() ? old('opname_date', now()->toDateString()) : now()->toDateString() }}"
+                    @readonly(! auth()->user()->isAdmin())
+                    required
+                >
+                @unless (auth()->user()->isAdmin())
+                    <p class="muted" style="margin: 6px 0 0;">Tanggal otomatis mengikuti tanggal pencatatan hari ini.</p>
+                @endunless
             </div>
             <div>
                 <label for="actual_stock">Stok Aktual</label>

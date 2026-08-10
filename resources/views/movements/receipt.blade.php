@@ -30,9 +30,29 @@
 
         <div class="receipt-statuses">
             <span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Barang Masuk' : 'Barang Keluar' }}</span>
-            <span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span>
+            @if ($movement->isCorrection())
+                <span class="badge corrected">Dokumen Koreksi</span>
+            @elseif ($movement->correctionMovement)
+                <span class="badge corrected">Telah Dikoreksi</span>
+            @else
+                <span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span>
+            @endif
             <span class="badge {{ $movement->isVerified() ? 'ok' : 'pending' }}">{{ $movement->isVerified() ? 'Terverifikasi' : 'Belum diverifikasi' }}</span>
         </div>
+
+        @if ($movement->isCorrection())
+            <div class="alert correction-notice">
+                Transaksi pembalik untuk <a href="{{ route('movements.receipt', $movement->originalMovement) }}">#{{ $movement->originalMovement?->transactionNumber() }}</a>.
+                Alasan: {{ $movement->correction_reason }}
+            </div>
+        @elseif ($movement->correctionMovement)
+            <div class="alert correction-notice">
+                Transaksi ini telah dikoreksi oleh <a href="{{ route('movements.receipt', $movement->correctionMovement) }}">#{{ $movement->correctionMovement->transactionNumber() }}</a>.
+                Perubahan stok pada dokumen ini sudah dibalik.
+            </div>
+        @elseif ($movement->isCancelled())
+            <div class="alert error">Pengajuan dibatalkan sebelum stok berubah. Alasan: {{ $movement->cancellation_reason }}</div>
+        @endif
 
         <section class="receipt-detail-grid">
             <div>
@@ -78,6 +98,36 @@
             </section>
         @endif
 
+        @if ($movement->isPending() && $movement->user_id === auth()->id())
+            <section class="receipt-review no-print" aria-labelledby="transaction-cancel-title">
+                <div>
+                    <h4 id="transaction-cancel-title">Batalkan Pengajuan</h4>
+                    <p>Gunakan jika barang, lokasi, atau jumlah yang diajukan salah. Stok belum berubah.</p>
+                </div>
+                <form action="{{ route('movements.cancel', $movement) }}" method="post" class="receipt-reject-form" data-confirm="Batalkan pengajuan transaksi ini?" data-confirm-danger>
+                    @csrf
+                    <label for="cancellation-reason">Alasan Pembatalan</label>
+                    <textarea id="cancellation-reason" name="cancellation_reason" rows="2" maxlength="500" required placeholder="Jelaskan kesalahan pada pengajuan..."></textarea>
+                    <button class="button danger" type="submit">Batalkan Pengajuan</button>
+                </form>
+            </section>
+        @endif
+
+        @if (auth()->user()->isAdmin() && $movement->status === 'approved' && ! $movement->isCorrection() && ! $movement->correctionMovement)
+            <section class="receipt-review no-print" aria-labelledby="transaction-correction-title">
+                <div>
+                    <h4 id="transaction-correction-title">Koreksi Transaksi</h4>
+                    <p>Transaksi asli tetap tersimpan. Sistem akan membuat transaksi pembalik dan memperbarui stok.</p>
+                </div>
+                <form action="{{ route('movements.correct', $movement) }}" method="post" class="receipt-reject-form" data-confirm="Buat transaksi pembalik? Tindakan ini tidak dapat dibatalkan." data-confirm-danger>
+                    @csrf
+                    <label for="correction-reason">Alasan Koreksi</label>
+                    <textarea id="correction-reason" name="correction_reason" rows="2" maxlength="500" required placeholder="Jelaskan kesalahan transaksi..."></textarea>
+                    <button class="button danger" type="submit">Buat Transaksi Pembalik</button>
+                </form>
+            </section>
+        @endif
+
         <aside class="receipt-verification">
             <div>{!! $qrSvg !!}</div>
             <div><strong>QR Verifikasi</strong><p>Perlihatkan bukti ini kepada verifikator atau pindai QR untuk memeriksa keaslian dan status transaksi.</p></div>
@@ -97,7 +147,7 @@
         <div class="boarding-info">
             <div><small>NO. TRANSAKSI</small><strong>#{{ $movement->transactionNumber() }}</strong></div>
             <div><small>WAKTU TRANSAKSI</small><strong>{{ $movement->movement_date->format('d/m/Y') }} {{ $movement->created_at->timezone('Asia/Jakarta')->format('H:i:s') }}</strong></div>
-            <div><small>STATUS</small><strong>{{ strtoupper(match ($movement->status) { 'approved' => 'Disetujui', 'rejected' => 'Ditolak', 'pending' => 'Menunggu', default => $movement->status }) }}</strong></div>
+            <div><small>STATUS</small><strong>{{ strtoupper(match (true) { $movement->isCorrection() => 'Koreksi', $movement->correctionMovement !== null => 'Dikoreksi', default => match ($movement->status) { 'approved' => 'Disetujui', 'rejected' => 'Ditolak', 'pending' => 'Menunggu', 'cancelled' => 'Dibatalkan', default => $movement->status } }) }}</strong></div>
             <div><small>VALIDASI</small><strong>{{ $movement->isVerified() ? 'VALID' : 'BELUM' }}</strong></div>
         </div>
         <section class="boarding-item">

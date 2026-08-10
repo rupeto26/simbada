@@ -28,8 +28,13 @@ class StockMovement extends Model
         'document_hash',
         'document_issued_at',
         'document_number',
+        'reversal_of_id',
+        'correction_reason',
         'verified_by',
         'verified_at',
+        'cancelled_by',
+        'cancelled_at',
+        'cancellation_reason',
     ];
 
     protected function casts(): array
@@ -39,10 +44,13 @@ class StockMovement extends Model
             'approved_at' => 'datetime',
             'verified_at' => 'datetime',
             'document_issued_at' => 'datetime',
+            'cancelled_at' => 'datetime',
             'item_id' => 'integer',
             'location_id' => 'integer',
             'user_id' => 'integer',
             'approved_by' => 'integer',
+            'reversal_of_id' => 'integer',
+            'cancelled_by' => 'integer',
             'quantity' => 'integer',
             'input_quantity' => 'integer',
             'unit_conversion' => 'integer',
@@ -76,6 +84,21 @@ class StockMovement extends Model
         return $this->belongsTo(User::class, 'verified_by')->withTrashed();
     }
 
+    public function canceller()
+    {
+        return $this->belongsTo(User::class, 'cancelled_by')->withTrashed();
+    }
+
+    public function originalMovement()
+    {
+        return $this->belongsTo(self::class, 'reversal_of_id');
+    }
+
+    public function correctionMovement()
+    {
+        return $this->hasOne(self::class, 'reversal_of_id');
+    }
+
     public function isPending(): bool
     {
         return $this->status === 'pending';
@@ -84,6 +107,58 @@ class StockMovement extends Model
     public function isVerified(): bool
     {
         return $this->verified_at !== null;
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === 'cancelled';
+    }
+
+    public function isCorrection(): bool
+    {
+        return $this->reversal_of_id !== null;
+    }
+
+    public function scopeEffectiveApproved($query)
+    {
+        return $query
+            ->where('status', 'approved')
+            ->whereNull('reversal_of_id')
+            ->whereDoesntHave('correctionMovement');
+    }
+
+    public function scopeVisibleTo($query, User $user)
+    {
+        if ($user->isAdmin() || $user->isVerifikator()) {
+            return $query;
+        }
+
+        if ($user->isPengguna()) {
+            return $query->where(function ($roleQuery) use ($user) {
+                $roleQuery->where('user_id', $user->id)
+                    ->orWhereHas('originalMovement', fn ($originalQuery) => $originalQuery->where('user_id', $user->id));
+            });
+        }
+
+        if ($user->isPengelola()) {
+            return $query->where(function ($roleQuery) {
+                $roleQuery->where(function ($originalQuery) {
+                    $originalQuery->whereNull('reversal_of_id')->where('type', 'in');
+                })->orWhereHas('originalMovement', fn ($originalQuery) => $originalQuery->where('type', 'in'));
+            });
+        }
+
+        return $query->whereRaw('1 = 0');
+    }
+
+    public function isVisibleTo(User $user): bool
+    {
+        $businessMovement = $this->originalMovement ?? $this;
+
+        return $user->isAdmin()
+            || $user->isVerifikator()
+            || ($user->isPengelola() && $businessMovement->type === 'in')
+            || ($user->isPengguna() && $businessMovement->user_id === $user->id);
     }
 
     public function transactionNumber(): string

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Category;
 use App\Models\AuditLog;
+use App\Models\Category;
 use App\Models\Item;
 use App\Models\Location;
 use App\Models\Unit;
@@ -111,6 +111,7 @@ class ItemController extends Controller
     public function show(Item $item)
     {
         $detailUrl = route('stock.show', $item);
+        $user = request()->user();
 
         return view('items.show', [
             'item' => $item->load([
@@ -119,7 +120,12 @@ class ItemController extends Controller
                 'locationStocks.location',
                 'stockMovements.location',
                 'stockMovements.user',
-                'stockMovements' => fn ($query) => $query->latest('movement_date')->latest(),
+                'stockMovements.correctionMovement',
+                'stockMovements.originalMovement',
+                'stockMovements' => fn ($query) => $query
+                    ->visibleTo($user)
+                    ->latest('movement_date')
+                    ->latest(),
             ]),
             'detailUrl' => $detailUrl,
             'qrSvg' => $this->qrSvg($detailUrl),
@@ -354,7 +360,7 @@ class ItemController extends Controller
     private function qrSvg(string $value): string
     {
         $builder = new Builder(
-            writer: new SvgWriter(),
+            writer: new SvgWriter,
             data: $value,
             size: 220,
             margin: 12

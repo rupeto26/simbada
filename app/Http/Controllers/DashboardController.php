@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Item;
 use App\Models\Category;
+use App\Models\Item;
 use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -21,10 +21,8 @@ class DashboardController extends Controller
             : 'out';
         $period = in_array(request('period'), ['weekly', 'monthly', 'yearly', 'all'], true) ? request('period') : 'weekly';
         $analysisMode = in_array(request('analysis'), ['quantity', 'frequency'], true) ? request('analysis') : 'quantity';
-        $recentMovements = StockMovement::with(['item', 'user'])
-            ->when($user->isPengguna(), fn ($query) => $query->where('user_id', $user->id))
-            ->when($user->isPengelola(), fn ($query) => $query->where('type', 'in'))
-            ->when($user->isVerifikator(), fn ($query) => $query->whereNotNull('verification_token'))
+        $recentMovements = StockMovement::with(['item', 'user', 'correctionMovement', 'originalMovement'])
+            ->visibleTo($user)
             ->latest('movement_date')
             ->latest()
             ->limit(8)
@@ -39,7 +37,7 @@ class DashboardController extends Controller
         $trendDateFrom = match ($period) {
             'monthly' => now()->subDays(29)->toDateString(),
             'yearly' => now()->subMonths(11)->startOfMonth()->toDateString(),
-            'all' => StockMovement::where('status', 'approved')->min('movement_date') ?? now()->toDateString(),
+            'all' => StockMovement::effectiveApproved()->min('movement_date') ?? now()->toDateString(),
             default => now()->subDays(6)->toDateString(),
         };
 
@@ -83,9 +81,9 @@ class DashboardController extends Controller
             'pendingUserCount' => $user->isAdmin() ? User::where('is_active', true)->where('status', 'pending')->count() : 0,
             'pendingMovementCount' => $user->isAdmin() ? StockMovement::where('status', 'pending')->count() : 0,
             'unverifiedMovementCount' => $user->isAdmin() || $user->isVerifikator()
-                ? StockMovement::whereNotNull('verification_token')->whereNull('verified_at')->count()
+                ? StockMovement::where('status', 'approved')->whereDoesntHave('correctionMovement')->whereNotNull('verification_token')->whereNull('verified_at')->count()
                 : 0,
-            'myUsageCount' => StockMovement::where('user_id', $user->id)->where('type', 'out')->count(),
+            'myUsageCount' => StockMovement::effectiveApproved()->where('user_id', $user->id)->where('type', 'out')->count(),
             'recentMovements' => $recentMovements,
             'trendSets' => [
                 'weekly' => $this->dailyTrend(6, $categoryId, $itemId, $trendType),
@@ -101,7 +99,7 @@ class DashboardController extends Controller
         return StockMovement::selectRaw('item_id, SUM(quantity) as total_quantity, COUNT(*) as total_transactions')
             ->with('item.category')
             ->where('type', $type)
-            ->where('status', 'approved')
+            ->effectiveApproved()
             ->when($itemId, fn ($query) => $query->where('item_id', $itemId))
             ->whereHas('item', function ($query) use ($categoryId) {
                 $query->where('is_active', true)
@@ -121,7 +119,7 @@ class DashboardController extends Controller
     {
         $summary = StockMovement::selectRaw('movement_date, type, SUM(quantity) as total')
             ->where('movement_date', '>=', now()->subDays($daysBack)->toDateString())
-            ->where('status', 'approved')
+            ->effectiveApproved()
             ->when($type, fn ($query) => $query->where('type', $type))
             ->when($itemId, fn ($query) => $query->where('item_id', $itemId))
             ->when($categoryId, fn ($query) => $query->whereHas('item', fn ($itemQuery) => $itemQuery->where('category_id', $categoryId)))
@@ -146,7 +144,7 @@ class DashboardController extends Controller
     private function monthlyTrend(string $monthExpression, int $monthsBack, mixed $categoryId = null, mixed $itemId = null, ?string $type = null)
     {
         $summary = StockMovement::selectRaw("{$monthExpression} as period, type, SUM(quantity) as total")
-            ->where('status', 'approved')
+            ->effectiveApproved()
             ->where('movement_date', '>=', now()->subMonths($monthsBack)->startOfMonth()->toDateString())
             ->when($type, fn ($query) => $query->where('type', $type))
             ->when($itemId, fn ($query) => $query->where('item_id', $itemId))
@@ -169,7 +167,7 @@ class DashboardController extends Controller
     private function yearlyTrend(string $yearExpression, mixed $categoryId = null, mixed $itemId = null, ?string $type = null)
     {
         $summary = StockMovement::selectRaw("{$yearExpression} as period, type, SUM(quantity) as total")
-            ->where('status', 'approved')
+            ->effectiveApproved()
             ->when($type, fn ($query) => $query->where('type', $type))
             ->when($itemId, fn ($query) => $query->where('item_id', $itemId))
             ->when($categoryId, fn ($query) => $query->whereHas('item', fn ($itemQuery) => $itemQuery->where('category_id', $categoryId)))

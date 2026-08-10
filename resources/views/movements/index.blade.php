@@ -3,7 +3,9 @@
 @section('content')
     <div class="page-head">
         <h2>Keluar Masuk Barang</h2>
-        <a class="button" href="{{ route('movements.create') }}">Catat Transaksi</a>
+        @if (auth()->user()->canReceiveStock() || auth()->user()->canUseStock())
+            <a class="button" href="{{ route('movements.create') }}">Catat Transaksi</a>
+        @endif
     </div>
     <form method="get" class="filter-form">
         <details class="filter-panel" open>
@@ -58,6 +60,7 @@
                             <option value="pending" @selected(request('status') === 'pending')>Menunggu</option>
                             <option value="approved" @selected(request('status') === 'approved')>Disetujui</option>
                             <option value="rejected" @selected(request('status') === 'rejected')>Ditolak</option>
+                            <option value="cancelled" @selected(request('status') === 'cancelled')>Dibatalkan</option>
                         </select>
                     </div>
                     @if (auth()->user()->canVerifyStockActivity())
@@ -97,7 +100,13 @@
                         <td><span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}</span></td>
                         <td>
                             <div class="movement-status">
-                                <span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span>
+                                @if ($movement->isCorrection())
+                                    <span class="badge corrected">Koreksi</span>
+                                @elseif ($movement->correctionMovement)
+                                    <span class="badge corrected">Dikoreksi</span>
+                                @else
+                                    <span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span>
+                                @endif
                                 <span class="badge {{ $movement->isVerified() ? 'ok' : 'pending' }}">{{ $movement->isVerified() ? 'Terverifikasi' : 'Belum verifikasi' }}</span>
                             </div>
                         </td>

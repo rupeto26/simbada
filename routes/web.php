@@ -95,6 +95,8 @@ Route::middleware('auth')->group(function () {
     Route::post('movements', [StockMovementController::class, 'store'])->name('movements.store');
     Route::post('movements/{movement}/approve', [StockMovementController::class, 'approve'])->name('movements.approve')->middleware('role:admin');
     Route::post('movements/{movement}/reject', [StockMovementController::class, 'reject'])->name('movements.reject')->middleware('role:admin');
+    Route::post('movements/{movement}/cancel', [StockMovementController::class, 'cancel'])->name('movements.cancel');
+    Route::post('movements/{movement}/correct', [StockMovementController::class, 'correct'])->name('movements.correct')->middleware('role:admin');
     Route::get('verify/scan', [VerificationController::class, 'scanner'])->name('verify.scan')->middleware('role:admin,verifikator');
     Route::post('verify/scan', [VerificationController::class, 'scan'])->name('verify.scan.store')->middleware('role:admin,verifikator');
     Route::post('verify/movement/{movement}', [VerificationController::class, 'verifyMovement'])->name('verify.movement.store')->middleware('role:admin,verifikator');

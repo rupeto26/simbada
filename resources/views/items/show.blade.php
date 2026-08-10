@@ -68,8 +68,12 @@
                         <td>{{ $locationStock->stock }} {{ $item->unit }}</td>
                         <td><span class="badge {{ $locationStock->stock <= $item->minimum_stock ? 'low' : 'ok' }}">{{ $locationStock->stock <= $item->minimum_stock ? 'Stok rendah' : 'Aman' }}</span></td>
                         <td class="actions">
-                            <x-icon-action :href="route('movements.create', ['item_id' => $item->id, 'location_id' => $locationStock->location_id, 'type' => 'in'])" label="Barang masuk" icon="incoming" variant="incoming" />
-                            <x-icon-action :href="route('movements.create', ['item_id' => $item->id, 'location_id' => $locationStock->location_id, 'type' => 'out'])" label="Barang keluar" icon="outgoing" variant="outgoing" />
+                            @if (auth()->user()->canReceiveStock())
+                                <x-icon-action :href="route('movements.create', ['item_id' => $item->id, 'location_id' => $locationStock->location_id, 'type' => 'in'])" label="Barang masuk" icon="incoming" variant="incoming" />
+                            @endif
+                            @if (auth()->user()->canUseStock() && $locationStock->stock > 0)
+                                <x-icon-action :href="route('movements.create', ['item_id' => $item->id, 'location_id' => $locationStock->location_id, 'type' => 'out'])" label="Barang keluar" icon="outgoing" variant="outgoing" />
+                            @endif
                         </td>
                     </tr>
                 @empty
@@ -84,13 +88,31 @@
             <p>{{ $item->description }}</p>
         </section>
     @endif
-    <h2>Riwayat Keluar Masuk</h2>
+    <h2>{{ auth()->user()->isPengguna() ? 'Riwayat Transaksi Saya' : 'Riwayat Keluar Masuk' }}</h2>
     <div class="table-wrap">
         <table class="readable-table item-history-table">
             <thead><tr><th>Tanggal</th><th>Lokasi</th><th>Tipe</th><th>Status</th><th>Jumlah</th><th>Sebelum</th><th>Sesudah</th><th>Pengguna</th><th>Referensi</th></tr></thead>
             <tbody>
                 @forelse ($item->stockMovements as $movement)
-                    <tr><td>{{ $movement->movement_date->format('d M Y') }}</td><td>{{ $movement->location?->name ?? '-' }}</td><td><span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}</span></td><td><span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span></td><td>{{ $movement->quantity }} {{ $item->unit }}</td><td>{{ $movement->stock_before }} {{ $item->unit }}</td><td>{{ $movement->stock_after }} {{ $item->unit }}</td><td>{{ $movement->user?->name ?? '-' }}</td><td>{{ $movement->reference ?: '-' }}</td></tr>
+                    <tr>
+                        <td>{{ $movement->movement_date->format('d M Y') }}</td>
+                        <td>{{ $movement->location?->name ?? '-' }}</td>
+                        <td><span class="badge {{ $movement->type }}">{{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}</span></td>
+                        <td>
+                            @if ($movement->isCorrection())
+                                <span class="badge corrected">Koreksi</span>
+                            @elseif ($movement->correctionMovement)
+                                <span class="badge corrected">Dikoreksi</span>
+                            @else
+                                <span class="badge {{ $movement->status }}"><x-status-text :status="$movement->status" /></span>
+                            @endif
+                        </td>
+                        <td>{{ $movement->quantity }} {{ $item->unit }}</td>
+                        <td>{{ $movement->stock_before }} {{ $item->unit }}</td>
+                        <td>{{ $movement->stock_after }} {{ $item->unit }}</td>
+                        <td>{{ $movement->user?->name ?? '-' }}</td>
+                        <td>{{ $movement->reference ?: '-' }}</td>
+                    </tr>
                 @empty
                     <tr><td colspan="9"><div class="empty-state compact"><strong>Belum ada transaksi</strong><p>Riwayat barang masuk dan keluar akan tampil di sini.</p></div></td></tr>
                 @endforelse

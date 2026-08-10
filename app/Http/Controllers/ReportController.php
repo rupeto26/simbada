@@ -167,9 +167,9 @@ class ReportController extends Controller
 
     private function movementRows(): array
     {
-        $rows = [['Tanggal', 'Kode', 'Barang', 'Lokasi', 'Tipe', 'Status', 'Jumlah Input', 'Jumlah Stok', 'Stok Sebelum', 'Stok Sesudah', 'User', 'Approver', 'Referensi', 'Catatan', 'Verifikasi', 'Verifikator', 'Waktu Verifikasi']];
+        $rows = [['Tanggal', 'Kode', 'Barang', 'Lokasi', 'Tipe', 'Status', 'Jenis Dokumen', 'Dokumen Terkait', 'Alasan Koreksi/Pembatalan', 'Jumlah Input', 'Jumlah Stok', 'Stok Sebelum', 'Stok Sesudah', 'User', 'Approver', 'Referensi', 'Catatan', 'Verifikasi', 'Verifikator', 'Waktu Verifikasi']];
 
-        StockMovement::with(['item', 'location', 'user', 'approver', 'verifier'])->latest('movement_date')->chunk(100, function (Collection $movements) use (&$rows) {
+        StockMovement::with(['item', 'location', 'user', 'approver', 'verifier', 'correctionMovement', 'originalMovement'])->latest('movement_date')->chunk(100, function (Collection $movements) use (&$rows) {
             foreach ($movements as $movement) {
                 $rows[] = [
                     $movement->movement_date->format('Y-m-d'),
@@ -177,7 +177,17 @@ class ReportController extends Controller
                     $movement->item?->name,
                     $movement->location?->name ?? $movement->item?->location?->name,
                     $movement->type === 'in' ? 'Masuk' : 'Keluar',
-                    $movement->status,
+                    match ($movement->status) {
+                        'approved' => 'Disetujui',
+                        'rejected' => 'Ditolak',
+                        'cancelled' => 'Dibatalkan',
+                        default => 'Menunggu',
+                    },
+                    $movement->isCorrection() ? 'Koreksi' : ($movement->correctionMovement ? 'Dikoreksi' : 'Transaksi'),
+                    $movement->isCorrection()
+                        ? $movement->originalMovement?->transactionNumber()
+                        : $movement->correctionMovement?->transactionNumber(),
+                    $movement->correction_reason ?? $movement->cancellation_reason,
                     ($movement->input_quantity ?? $movement->quantity).' '.($movement->input_unit ?? $movement->item?->unit),
                     $movement->quantity.' '.$movement->item?->unit,
                     $movement->stock_before,
@@ -271,7 +281,7 @@ class ReportController extends Controller
                 : "strftime('%Y', movement_date)",
             default => in_array($driver, ['mysql', 'mariadb'], true)
                 ? 'DATE(movement_date)'
-                : "date(movement_date)",
+                : 'date(movement_date)',
         };
 
         $rows = [['Periode', 'Jumlah Masuk', 'Frekuensi Masuk', 'Jumlah Keluar', 'Frekuensi Keluar', 'Perubahan Bersih']];
@@ -282,7 +292,7 @@ class ReportController extends Controller
             ->selectRaw("SUM(CASE WHEN type = 'in' THEN 1 ELSE 0 END) as frequency_in")
             ->selectRaw("SUM(CASE WHEN type = 'out' THEN quantity ELSE 0 END) as quantity_out")
             ->selectRaw("SUM(CASE WHEN type = 'out' THEN 1 ELSE 0 END) as frequency_out")
-            ->where('status', 'approved')
+            ->effectiveApproved()
             ->whereDate('movement_date', '>=', $filters['date_from'])
             ->whereDate('movement_date', '<=', $filters['date_to'])
             ->when($filters['item_id'], fn ($query, $itemId) => $query->where('item_id', $itemId))
@@ -346,7 +356,7 @@ class ReportController extends Controller
         StockMovement::selectRaw('item_id, SUM(quantity) as total_quantity, COUNT(*) as total_transactions')
             ->with('item')
             ->where('type', $type)
-            ->where('status', 'approved')
+            ->effectiveApproved()
             ->groupBy('item_id')
             ->when(
                 $analysisMode === 'frequency',
@@ -369,7 +379,7 @@ class ReportController extends Controller
         StockMovement::select('user_id', DB::raw('SUM(quantity) as total_quantity'))
             ->with('user')
             ->where('type', $type)
-            ->where('status', 'approved')
+            ->effectiveApproved()
             ->groupBy('user_id')
             ->orderByDesc('total_quantity')
             ->get()
@@ -531,7 +541,7 @@ class ReportController extends Controller
             'movements',
             'Transaksi Barang',
             'Riwayat barang masuk dan keluar lengkap, diurutkan dari waktu transaksi paling baru.',
-            ['Tanggal', 'Kode', 'Barang', 'Lokasi', 'Tipe', 'Status', 'Jumlah Input', 'Jumlah Stok', 'Stok Sebelum', 'Stok Sesudah', 'User', 'Approver', 'Referensi', 'Catatan', 'Verifikasi', 'Verifikator', 'Waktu Verifikasi'],
+            ['Tanggal', 'Kode', 'Barang', 'Lokasi', 'Tipe', 'Status', 'Jenis Dokumen', 'Dokumen Terkait', 'Alasan Koreksi/Pembatalan', 'Jumlah Input', 'Jumlah Stok', 'Stok Sebelum', 'Stok Sesudah', 'User', 'Approver', 'Referensi', 'Catatan', 'Verifikasi', 'Verifikator', 'Waktu Verifikasi'],
             array_slice($this->movementRows(), 1),
             'reports.movements.excel',
             'reports.movements.pdf',
@@ -550,7 +560,7 @@ class ReportController extends Controller
     private function downloadXlsx(string $filename, string $sheetName, array $rows): BinaryFileResponse
     {
         $path = storage_path('app/'.$filename);
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE);
         $zip->addFromString('[Content_Types].xml', $this->xlsxContentTypes());
         $zip->addFromString('_rels/.rels', $this->xlsxRels());
@@ -814,6 +824,7 @@ class ReportController extends Controller
             $candidate = $line === '' ? $word : $line.' '.$word;
             if (strlen($candidate) <= $maxChars) {
                 $line = $candidate;
+
                 continue;
             }
 

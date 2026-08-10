@@ -42,7 +42,7 @@ class VerificationController extends Controller
 
     public function movement(string $token)
     {
-        $movement = StockMovement::with('item')
+        $movement = StockMovement::with(['item', 'correctionMovement', 'originalMovement'])
             ->where('verification_token', $token)
             ->firstOrFail();
 
@@ -57,8 +57,11 @@ class VerificationController extends Controller
         $integrityValid = $movement->hasValidDocumentSignature();
         $validationState = match (true) {
             ! $integrityValid => ['label' => 'Data Berubah', 'class' => 'rejected', 'description' => 'Isi transaksi tidak lagi cocok dengan fingerprint saat dokumen diterbitkan.'],
+            $movement->isCancelled() => ['label' => 'Pengajuan Dibatalkan', 'class' => 'rejected', 'description' => 'Pengajuan transaksi dibatalkan oleh pembuat sebelum stok berubah. Dokumen ini tidak berlaku sebagai bukti transaksi stok.'],
             $movement->status === 'rejected' => ['label' => 'Pengajuan Ditolak', 'class' => 'rejected', 'description' => 'Transaksi telah ditolak dan tidak dapat diverifikasi atau digunakan sebagai bukti yang berlaku.'],
             $movement->status === 'pending' => ['label' => 'Menunggu Persetujuan', 'class' => 'pending', 'description' => 'Dokumen tercatat, tetapi transaksi belum mendapatkan persetujuan.'],
+            $movement->correctionMovement !== null => ['label' => 'Dokumen Telah Dikoreksi', 'class' => 'pending', 'description' => 'Transaksi asli tetap tercatat, tetapi perubahan stoknya telah dibalik melalui dokumen koreksi #'.$movement->correctionMovement->transactionNumber().'.'],
+            $movement->isCorrection() => ['label' => 'Dokumen Koreksi Valid', 'class' => 'ok', 'description' => 'Dokumen ini membalik transaksi #'.$movement->originalMovement?->transactionNumber().' dan fingerprint cocok dengan data SIMBADA-SKP.'],
             default => ['label' => 'Dokumen Valid & Disetujui', 'class' => 'ok', 'description' => 'Transaksi telah disetujui dan fingerprint cocok dengan data yang diterbitkan SIMBADA-SKP.'],
         };
 
@@ -145,6 +148,7 @@ class VerificationController extends Controller
         }
 
         abort_unless($movement->status === 'approved', 422, 'Transaksi belum disetujui atau sudah ditolak.');
+        abort_if($movement->correctionMovement()->exists(), 422, 'Transaksi asli sudah dikoreksi. Verifikasikan dokumen koreksinya.');
         abort_unless($movement->hasValidDocumentSignature(), 422, 'Fingerprint dokumen tidak cocok. Verifikasi dibatalkan.');
 
         $movement->update([
