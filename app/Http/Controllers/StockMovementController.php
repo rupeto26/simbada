@@ -84,6 +84,10 @@ class StockMovementController extends Controller
 
     public function store(Request $request)
     {
+        if (! $request->user()->isAdmin()) {
+            $request->merge(['movement_date' => now()->toDateString()]);
+        }
+
         $data = $request->validate([
             'item_id' => ['required', 'exists:items,id,is_active,1'],
             'location_id' => ['required', 'exists:locations,id,is_active,1'],

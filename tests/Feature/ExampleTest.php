@@ -591,4 +591,45 @@ class ExampleTest extends TestCase
             'actual_stock' => 5,
         ])->assertSessionHasErrors('opname_date');
     }
+
+    public function test_only_admin_can_backdate_stock_movements(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $pengelola = User::factory()->create(['role' => 'pengelola']);
+        $location = Location::create(['name' => 'Lokasi Uji Tanggal', 'is_active' => true]);
+        $item = Item::create([
+            'code' => 'DATE-ROLE-001',
+            'name' => 'Barang Uji Tanggal Peran',
+            'unit' => 'pcs',
+            'stock' => 0,
+            'minimum_stock' => 1,
+        ]);
+        $pastDate = now()->subDays(9)->toDateString();
+
+        $this->actingAs($pengelola)->post(route('movements.store'), [
+            'item_id' => $item->id,
+            'location_id' => $location->id,
+            'type' => 'in',
+            'quantity' => 1,
+            'movement_date' => $pastDate,
+        ])->assertRedirect();
+
+        $this->assertSame(
+            now()->toDateString(),
+            StockMovement::query()->latest('id')->firstOrFail()->movement_date->toDateString()
+        );
+
+        $this->actingAs($admin)->post(route('movements.store'), [
+            'item_id' => $item->id,
+            'location_id' => $location->id,
+            'type' => 'in',
+            'quantity' => 1,
+            'movement_date' => $pastDate,
+        ])->assertRedirect();
+
+        $this->assertSame(
+            $pastDate,
+            StockMovement::query()->latest('id')->firstOrFail()->movement_date->toDateString()
+        );
+    }
 }
