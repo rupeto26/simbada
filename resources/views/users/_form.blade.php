@@ -34,7 +34,7 @@
     </div>
     <div>
         <label for="password">Password {{ isset($user) ? 'Baru' : '' }}</label>
-        <input id="password" name="password" type="password" {{ isset($user) ? '' : 'required' }} placeholder="{{ isset($user) ? 'Kosongkan jika tidak diganti' : 'Minimal 8 karakter' }}">
+        <input id="password" name="password" type="password" {{ isset($user) ? '' : 'required' }} placeholder="{{ isset($user) ? 'Kosongkan jika tidak diganti' : 'Masukkan password' }}">
     </div>
 </div>
 <div class="actions" style="margin-top: 16px;">

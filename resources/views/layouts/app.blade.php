@@ -124,11 +124,11 @@
                     </details>
                     <details class="profile-dropdown">
                         <summary class="profile-card">
-                            @include('components.role-avatar', ['role' => auth()->user()->role])
+                            @include('components.role-avatar', ['role' => auth()->user()->role, 'gender' => auth()->user()->avatar_gender])
                         </summary>
                         <div class="profile-panel">
                             <div class="profile-panel-head">
-                                @include('components.role-avatar', ['role' => auth()->user()->role, 'large' => true])
+                                @include('components.role-avatar', ['role' => auth()->user()->role, 'gender' => auth()->user()->avatar_gender, 'large' => true])
                                 <div class="profile-panel-identity">
                                     <strong>{{ auth()->user()->name }}</strong>
                                     <span>{{ auth()->user()->email }}</span>

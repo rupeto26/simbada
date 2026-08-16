@@ -418,8 +418,8 @@ class ExampleTest extends TestCase
         $this->post('/register', [
             'name' => 'Calon Pengguna',
             'email' => 'calon@example.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => '1',
+            'password_confirmation' => '1',
         ])->assertRedirect('/login');
 
         $this->assertDatabaseHas('users', [

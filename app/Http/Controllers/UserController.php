@@ -132,7 +132,7 @@ class UserController extends Controller
     private function validatedData(Request $request, ?User $user = null): array
     {
         $userId = $user?->id ?? 'NULL';
-        $passwordRules = $user ? ['nullable', 'string', 'min:8'] : ['required', 'string', 'min:8'];
+        $passwordRules = $user ? ['nullable', 'string'] : ['required', 'string'];
 
         return $request->validate([
             'name' => ['required', 'string', 'max:150'],
