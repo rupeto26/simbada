@@ -2,6 +2,8 @@
 
 Panduan ini menyiapkan aplikasi untuk domain dan hosting production.
 
+> Untuk deployment ke VPS menggunakan Docker, gunakan [docs/VPS_DOCKER.md](docs/VPS_DOCKER.md). Dokumen ini tetap ditujukan untuk shared hosting/cPanel tanpa container.
+
 ## 1. Kebutuhan Hosting
 
 - PHP 8.3 atau lebih baru.

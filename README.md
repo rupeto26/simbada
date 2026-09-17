@@ -1,58 +1,183 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SIMBADA-SKP
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+SIMBADA-SKP adalah aplikasi web manajemen persediaan barang untuk mencatat stok per lokasi, transaksi barang masuk dan keluar, stock opname, permintaan barang, serta pelaporan. Aplikasi dibangun dengan Laravel 13 dan menyediakan alur persetujuan serta verifikasi dokumen berbasis QR.
 
-## About Laravel
+## Fitur Utama
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Dashboard ringkasan persediaan dan notifikasi stok minimum.
+- Data master barang, kategori, lokasi, dan satuan.
+- Stok barang per lokasi dan konversi satuan pembelian.
+- Transaksi barang masuk/keluar dengan alur persetujuan, pembatalan, dan koreksi.
+- Stock opname beserta penyesuaian stok.
+- Permintaan barang dan proses peninjauan oleh petugas.
+- Dokumen transaksi dan opname dengan nomor, tanda tangan digital, serta QR verifikasi.
+- Pemindaian dan halaman verifikasi dokumen.
+- Impor, pratinjau, dan ekspor data CSV.
+- Laporan stok, transaksi, tren, opname, permintaan, barang terlaris, pengguna aktif, dan stok minimum dalam format Excel/PDF.
+- Audit log aktivitas serta pengelolaan pengguna.
+- Progressive Web App (PWA) untuk akses yang lebih nyaman dari perangkat seluler.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Hak Akses
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Peran | Akses utama |
+| --- | --- |
+| `admin` | Seluruh data master, pengguna, persetujuan transaksi, laporan, audit log, dan impor/ekspor. |
+| `pengelola` | Operasional persediaan, stock opname, peninjauan permintaan, dan sebagian besar laporan. |
+| `verifikator` | Pemindaian/verifikasi dokumen dan bukti stock opname. |
+| `pengguna` | Katalog dan stok, pencatatan transaksi yang diizinkan, serta pengajuan permintaan barang. |
 
-## Learning Laravel
+## Teknologi
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- PHP 8.3+
+- Laravel 13
+- SQLite untuk pengembangan; MariaDB/MySQL direkomendasikan untuk production
+- Tailwind CSS 4 dan Vite 8
+- PHPUnit 12
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Persyaratan
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+Pastikan perangkat memiliki:
 
-## Agentic Development
+- PHP 8.3 atau lebih baru beserta ekstensi yang dibutuhkan Laravel, `pdo_sqlite` (untuk SQLite), dan `zip` (untuk ekspor Excel).
+- Composer.
+- Node.js dan npm.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Instalasi Lokal
+
+### Cara cepat
+
+Clone repository, masuk ke direktori proyek, lalu jalankan:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer setup
+composer dev
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+`composer setup` memasang dependency PHP dan JavaScript, membuat `.env`, menghasilkan application key, menjalankan migration, dan membangun aset front-end. Aplikasi kemudian tersedia pada alamat yang ditampilkan oleh `php artisan serve` (umumnya `http://127.0.0.1:8000`).
 
-## Contributing
+### Cara manual
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan storage:link
+npm install
+npm run build
+```
 
-## Code of Conduct
+Pada Windows PowerShell, ganti perintah penyalinan environment dengan:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```powershell
+Copy-Item .env.example .env
+```
 
-## Security Vulnerabilities
+Jalankan aplikasi dengan:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+composer dev
+```
 
-## License
+Perintah tersebut menjalankan web server Laravel, queue listener, log viewer, dan Vite secara bersamaan. Untuk menjalankan komponen secara terpisah, gunakan `php artisan serve` dan `npm run dev` pada terminal berbeda.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Data Demo (Opsional)
+
+Isi database dengan data contoh menggunakan:
+
+```bash
+php artisan db:seed
+```
+
+Seeder menyediakan akun berikut:
+
+| Peran | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@simba.local` | `Admin@12345` |
+| Pengelola | `pengelola@simba.local` | `Pengelola@12345` |
+| Pengguna | `umum@simba.local` | `Pengguna@12345` |
+| Pengguna | `tu@simba.local` | `Pengguna@12345` |
+
+Seeder juga membuat satu akun berstatus menunggu persetujuan (`pending@simba.local`) beserta contoh data barang dan transaksi. Kredensial tersebut hanya untuk pengembangan. Jangan menjalankan seeder demo pada production kecuali memang diperlukan, dan segera ganti seluruh password bawaan.
+
+Untuk mengulang database lokal dari awal beserta data demo:
+
+```bash
+php artisan migrate:fresh --seed
+```
+
+> Perintah ini menghapus seluruh data pada database yang sedang terhubung.
+
+## Konfigurasi Penting
+
+Konfigurasi utama berada di `.env`. Nilai yang perlu diperiksa antara lain:
+
+```env
+APP_NAME="SIMBADA-SKP"
+APP_URL=http://localhost
+APP_TIMEZONE=Asia/Jakarta
+
+DB_CONNECTION=sqlite
+QUEUE_CONNECTION=database
+SESSION_DRIVER=database
+CACHE_STORE=database
+```
+
+- `DOCUMENT_SIGNING_KEY` bersifat opsional. Jika kosong, aplikasi menggunakan `APP_KEY` untuk penandatanganan dokumen.
+- Untuk production dengan HTTPS, atur `APP_FORCE_HTTPS=true`.
+- Jika memakai SQLite secara manual, pastikan file `database/database.sqlite` tersedia.
+- Jalankan `php artisan storage:link` agar gambar barang pada disk public dapat diakses browser.
+
+Contoh konfigurasi MariaDB tersedia di `.env.production.example` dan panduan deployment lengkap tersedia di [DEPLOYMENT.md](DEPLOYMENT.md). Panduan khusus hosting MariaDB dapat dilihat di [docs/MARIADB_HOSTING.md](docs/MARIADB_HOSTING.md).
+
+## Perintah Pengembangan
+
+| Perintah | Kegunaan |
+| --- | --- |
+| `composer dev` | Menjalankan server, queue, log viewer, dan Vite. |
+| `npm run dev` | Menjalankan Vite dengan hot reload. |
+| `npm run build` | Membuat aset front-end untuk production. |
+| `composer test` | Membersihkan cache konfigurasi dan menjalankan seluruh test. |
+| `vendor/bin/pint` | Memformat kode PHP sesuai standar Laravel. |
+| `php artisan migrate` | Menjalankan migration yang belum diterapkan. |
+| `composer run production:cache` | Membuat cache konfigurasi, route, view, dan event untuk production. |
+| `composer run production:clear` | Membersihkan cache optimasi Laravel. |
+
+## Menjalankan Test
+
+```bash
+composer test
+```
+
+Test menggunakan SQLite in-memory serta konfigurasi cache, session, mail, dan queue khusus pengujian yang didefinisikan dalam `phpunit.xml`.
+
+## Struktur Proyek
+
+```text
+app/                    Model, controller, middleware, dan logika aplikasi
+database/               Migration, factory, seeder, dan skrip database production
+docs/                   Dokumentasi tambahan
+public/                 Entry point dan aset publik
+resources/css/          Entry point CSS
+resources/js/           Entry point JavaScript
+resources/views/        Blade view yang dikelompokkan berdasarkan fitur
+routes/web.php          Route aplikasi web
+tests/                  Unit test dan feature test
+```
+
+## Deployment
+
+Untuk production, arahkan document root web server ke folder `public/`, gunakan `APP_ENV=production` dan `APP_DEBUG=false`, lalu ikuti langkah instalasi, migration, permission, HTTPS, dan cache pada [DEPLOYMENT.md](DEPLOYMENT.md).
+
+### VPS dengan Docker
+
+Repository menyediakan image multi-stage dan Docker Compose untuk menjalankan Nginx, PHP-FPM, queue worker, serta MariaDB. Siapkan konfigurasi dari template lalu validasi Compose:
+
+```bash
+cp .env.docker.example .env.docker
+docker compose --env-file .env.docker config
+```
+
+Jangan gunakan password contoh pada production. Alur build, migrasi database hosting lama, reverse proxy HTTPS, update, dan backup dijelaskan dalam [docs/VPS_DOCKER.md](docs/VPS_DOCKER.md).
+
+Jangan commit file `.env`, kredensial, log, database lokal, atau data sensitif lainnya ke repository.
