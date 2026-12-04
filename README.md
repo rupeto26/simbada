@@ -2,6 +2,8 @@
 
 SIMBADA-SKP adalah aplikasi web manajemen persediaan barang untuk mencatat stok per lokasi, transaksi barang masuk dan keluar, stock opname, permintaan barang, serta pelaporan. Aplikasi dibangun dengan Laravel 13 dan menyediakan alur persetujuan serta verifikasi dokumen berbasis QR.
 
+> **Pembuat:** aplikasi ini dikembangkan oleh **Muchammad Richo**. Repositori ini adalah salinan dari repositori asli di GitLab dan ditampilkan di sini sebagai bagian dari portofolio tim.
+
 ## Fitur Utama
 
 - Dashboard ringkasan persediaan dan notifikasi stok minimum.
@@ -181,3 +183,7 @@ docker compose --env-file .env.docker config
 Jangan gunakan password contoh pada production. Alur build, migrasi database hosting lama, reverse proxy HTTPS, update, dan backup dijelaskan dalam [docs/VPS_DOCKER.md](docs/VPS_DOCKER.md).
 
 Jangan commit file `.env`, kredensial, log, database lokal, atau data sensitif lainnya ke repository.
+
+## Kredit
+
+Seluruh kode aplikasi ini ditulis oleh **Muchammad Richo**. Riwayat commit lengkapnya tersimpan di repositori ini.
